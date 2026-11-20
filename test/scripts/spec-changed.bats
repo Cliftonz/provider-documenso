@@ -3,8 +3,11 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+load helpers
+
 setup() {
-  ROOT=$(cd "$BATS_TEST_DIRNAME/../.." && pwd)
+  setup_stubs
+  stub date '[ "$*" = "-u +%F" ] && echo 2026-11-20'
   cd "$BATS_TEST_TMPDIR"
 }
 
@@ -17,7 +20,7 @@ schema() {
   schema 1.0.0 > fresh.json
   run "$ROOT/hack/spec-changed.sh" pinned.json fresh.json
   [ "$status" -eq 0 ]
-  [ "$output" = "$(printf 'changed=false\nold_version=1.0.0\nnew_version=1.0.0')" ]
+  [ "$output" = "$(printf 'changed=false\nold_version=1.0.0\nnew_version=1.0.0\ndate=2026-11-20')" ]
 }
 
 @test "reports changed when the content differs under the same version" {
@@ -25,7 +28,7 @@ schema() {
   schema 1.0.0 '"/api/v2/envelope":{}' > fresh.json
   run "$ROOT/hack/spec-changed.sh" pinned.json fresh.json
   [ "$status" -eq 0 ]
-  [ "$output" = "$(printf 'changed=true\nold_version=1.0.0\nnew_version=1.0.0')" ]
+  [ "$output" = "$(printf 'changed=true\nold_version=1.0.0\nnew_version=1.0.0\ndate=2026-11-20')" ]
 }
 
 @test "reports changed with both versions when the version moves" {
@@ -33,7 +36,7 @@ schema() {
   schema 1.1.0 > fresh.json
   run "$ROOT/hack/spec-changed.sh" pinned.json fresh.json
   [ "$status" -eq 0 ]
-  [ "$output" = "$(printf 'changed=true\nold_version=1.0.0\nnew_version=1.1.0')" ]
+  [ "$output" = "$(printf 'changed=true\nold_version=1.0.0\nnew_version=1.1.0\ndate=2026-11-20')" ]
 }
 
 @test "fails without reporting when an input is missing" {

@@ -12,3 +12,4 @@ if cmp -s "$1" "$2"; then changed=false; else changed=true; fi
 echo "changed=$changed"
 echo "old_version=$old_version"
 echo "new_version=$new_version"
+echo "date=$(date -u +%F)"

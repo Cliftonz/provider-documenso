@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# usage: open-pr.sh SCHEMA_VERSION PATCH BODY
+# usage: open-pr.sh FETCH_DATE PATCH BODY
 # Commits PATCH through the index only, so the checked-out scripts stay those of main.
 set -euo pipefail
 

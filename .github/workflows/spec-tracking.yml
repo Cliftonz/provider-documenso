@@ -48,6 +48,7 @@ jobs:
     outputs:
       changed: ${{ steps.spec.outputs.changed }}
       version: ${{ steps.spec.outputs.new_version }}
+      date: ${{ steps.spec.outputs.date }}
       breaking: ${{ steps.breaking.outcome }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -94,6 +95,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       SPEC_VERSION: ${{ needs.generate.outputs.version }}
+      SPEC_DATE: ${{ needs.generate.outputs.date }}
     steps:
       - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         id: app
@@ -123,14 +125,14 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BREAKING: ${{ needs.generate.outputs.breaking }}
         run: |
-          hack/open-pr.sh "$SPEC_VERSION" "$RUNNER_TEMP/changes.patch" \
-            "Documenso API schema version ${SPEC_VERSION} from https://app.documenso.com/api/v2/openapi.json
+          hack/open-pr.sh "$SPEC_DATE" "$RUNNER_TEMP/changes.patch" \
+            "Documenso API schema fetched ${SPEC_DATE} from https://app.documenso.com/api/v2/openapi.json, info.version ${SPEC_VERSION}
 
           CRD breaking-change gate: ${BREAKING}. On failure, a maintainer adds the breaking-change label to accept it; the next release is then a major bump (minor while 0.x)."
 
   report:
     needs: [generate, pr]
-    if: failure() && needs.generate.outputs.version != ''
+    if: failure() && needs.generate.outputs.date != ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
@@ -145,5 +147,5 @@ jobs:
       - name: Open failure issue
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          SPEC_VERSION: ${{ needs.generate.outputs.version }}
-        run: 'hack/failure-issue.sh "Documenso schema ${SPEC_VERSION}: spec tracking"'
+          SPEC_DATE: ${{ needs.generate.outputs.date }}
+        run: 'hack/failure-issue.sh "Documenso schema ${SPEC_DATE}: spec tracking"'

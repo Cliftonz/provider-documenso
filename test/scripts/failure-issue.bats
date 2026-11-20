@@ -12,14 +12,14 @@ setup() {
 
 @test "opens an issue when none with the title is open" {
   stub gh
-  run "$ROOT/hack/failure-issue.sh" "Documenso schema 1.0.0: spec tracking"
+  run "$ROOT/hack/failure-issue.sh" "Documenso schema 2026-11-20: spec tracking"
   [ "$status" -eq 0 ]
-  grep -qF "gh issue create --title Documenso schema 1.0.0: spec tracking --body Workflow run: https://github.com/owner/repo/actions/runs/42" "$CALLS"
+  grep -qF "gh issue create --title Documenso schema 2026-11-20: spec tracking --body Workflow run: https://github.com/owner/repo/actions/runs/42" "$CALLS"
 }
 
 @test "comments on the open issue with the same title" {
   stub gh '[ "$1 $2" != "issue list" ] || echo 7'
-  run "$ROOT/hack/failure-issue.sh" "Documenso schema 1.0.0: spec tracking"
+  run "$ROOT/hack/failure-issue.sh" "Documenso schema 2026-11-20: spec tracking"
   [ "$status" -eq 0 ]
   grep -qF "gh issue comment 7 --body Workflow run: https://github.com/owner/repo/actions/runs/42" "$CALLS"
   ! grep -q "issue create" "$CALLS"

@@ -14,7 +14,7 @@ patch() {
 @test "accepts a patch limited to the schema, generated code and CRDs" {
   patch openapi/documenso-v2.json internal/clients/documenso/client.gen.go \
     apis/v1beta1/zz_generated.deepcopy.go apis/zz_generated.managed.go \
-    package/crds/documenso.m.clifton.quest_templates.yaml
+    package/crds/folder.documenso.m.clifton.quest_folders.yaml
   run "$ROOT/hack/patch-paths.sh" "$BATS_TEST_TMPDIR/changes.patch"
   [ "$status" -eq 0 ]
 }
