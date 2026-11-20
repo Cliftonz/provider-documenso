@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 The provider-documenso authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+apiVersion: folder.documenso.m.clifton.quest/v1alpha1
+kind: Folder
+metadata:
+  name: example-folder
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: folder/v1alpha1/folder
+    uptest.upbound.io/post-assert-hook: 'testhooks/folder-api.sh'
+    uptest.upbound.io/pre-delete-hook: 'testhooks/folder-api.sh updated || exit 1'
+    uptest.upbound.io/post-delete-hook: 'testhooks/folder-api.sh deleted || exit 1'
+    uptest.upbound.io/update-parameter: '{"name":"updated by uptest"}'
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    name: managed by provider-documenso

@@ -16,6 +16,7 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/statemetrics"
+	"github.com/oapi-codegen/nullable"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -92,4 +93,28 @@ func CheckStatus(action string, resp response) error {
 
 func NotFound(resp interface{ StatusCode() int }) bool {
 	return resp.StatusCode() == http.StatusNotFound
+}
+
+func Value[T any](p *T) T {
+	if p == nil {
+		var zero T
+		return zero
+	}
+	return *p
+}
+
+func NullableOf[T ~string](s *string) nullable.Nullable[T] {
+	if Value(s) == "" {
+		return nullable.NewNullNullable[T]()
+	}
+	return nullable.NewNullableWithValue(T(*s))
+}
+
+func Optional[T ~string](n nullable.Nullable[T]) *string {
+	v, err := n.Get()
+	if err != nil || v == "" {
+		return nil
+	}
+	s := string(v)
+	return &s
 }

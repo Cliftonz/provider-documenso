@@ -5,6 +5,7 @@
 package kit
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/resource/fake"
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
+	"github.com/oapi-codegen/nullable"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -111,5 +113,65 @@ func TestConnectHandsAuthenticatedClientToExternal(t *testing.T) {
 	}
 	if want := "api_t"; gotAuth != want {
 		t.Errorf("Authorization = %q, want %q", gotAuth, want)
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+func encode(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestValueOfNilIsZero(t *testing.T) {
+	if got := Value[string](nil); got != "" {
+		t.Errorf("Value(nil) = %q, want empty", got)
+	}
+	if got := Value[[]string](nil); got != nil {
+		t.Errorf("Value(nil) = %v, want nil", got)
+	}
+}
+
+func TestValueOfPointerIsPointee(t *testing.T) {
+	if got := Value(ptr("x")); got != "x" {
+		t.Errorf("Value(&x) = %q, want x", got)
+	}
+}
+
+func TestNullableOfNilOrBlankIsNull(t *testing.T) {
+	for _, s := range []*string{nil, ptr("")} {
+		if got := NullableOf[string](s); !got.IsNull() {
+			t.Errorf("NullableOf(%v) = %v, want explicit null", s, got)
+		}
+	}
+}
+
+func TestNullableOfValueIsValue(t *testing.T) {
+	if got := encode(t, NullableOf[string](ptr("fld_1"))); got != `"fld_1"` {
+		t.Errorf("NullableOf(fld_1) = %s, want \"fld_1\"", got)
+	}
+}
+
+func TestOptionalOfNullOrMissingIsNil(t *testing.T) {
+	for _, n := range []nullable.Nullable[string]{nullable.NewNullNullable[string](), {}} {
+		if got := Optional(n); got != nil {
+			t.Errorf("Optional(%v) = %q, want nil", n, *got)
+		}
+	}
+}
+
+func TestOptionalOfBlankIsNil(t *testing.T) {
+	if got := Optional(nullable.NewNullableWithValue("")); got != nil {
+		t.Errorf("Optional(\"\") = %q, want nil", *got)
+	}
+}
+
+func TestOptionalOfValueIsValue(t *testing.T) {
+	if got := Optional(nullable.NewNullableWithValue("fld_1")); got == nil || *got != "fld_1" {
+		t.Errorf("Optional(fld_1) = %v, want fld_1", got)
 	}
 }
