@@ -15,32 +15,12 @@ import (
 )
 
 func TestFolderFindFolders(t *testing.T) {
-	var gotAuth string
+	var gotPath, gotAuth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/v2/folder" {
-			http.NotFound(w, r)
-			return
-		}
+		gotPath = r.URL.Path
 		gotAuth = r.Header.Get("Authorization")
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{
-			"data": [{
-				"id": "fld_1",
-				"name": "Contracts",
-				"userId": 7,
-				"teamId": 3,
-				"parentId": null,
-				"pinned": false,
-				"createdAt": "2026-11-19T10:00:00.000Z",
-				"updatedAt": "2026-11-19T10:00:00.000Z",
-				"visibility": "EVERYONE",
-				"type": "DOCUMENT"
-			}],
-			"count": 1,
-			"currentPage": 1,
-			"perPage": 10,
-			"totalPages": 1
-		}`))
+		_, _ = w.Write([]byte(`{"data": [{"name": "Contracts"}]}`))
 	}))
 	defer srv.Close()
 
@@ -61,6 +41,9 @@ func TestFolderFindFolders(t *testing.T) {
 	}
 	if len(resp.JSON200.Data) != 1 || resp.JSON200.Data[0].Name != "Contracts" {
 		t.Errorf("data = %+v, want one folder named Contracts", resp.JSON200.Data)
+	}
+	if gotPath != "/api/v2/folder" {
+		t.Errorf("path = %q, want /api/v2/folder", gotPath)
 	}
 	if gotAuth != "api_secret" {
 		t.Errorf("Authorization = %q, want api_secret", gotAuth)
