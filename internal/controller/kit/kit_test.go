@@ -1,0 +1,115 @@
+// SPDX-FileCopyrightText: 2026 The provider-documenso authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package kit
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
+	"github.com/crossplane/crossplane-runtime/v2/pkg/resource/fake"
+	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	kfake "sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	"github.com/Cliftonz/provider-documenso/apis/v1beta1"
+	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
+)
+
+func respond(code int, status, body string) documenso.EnvelopeFieldGetResponse {
+	return documenso.EnvelopeFieldGetResponse{
+		Body:         []byte(body),
+		HTTPResponse: &http.Response{StatusCode: code, Status: status},
+	}
+}
+
+func TestCheckStatusAcceptsSuccess(t *testing.T) {
+	for _, code := range []int{http.StatusOK, http.StatusCreated, http.StatusNoContent} {
+		if err := CheckStatus("get field", respond(code, http.StatusText(code), "")); err != nil {
+			t.Errorf("CheckStatus(%d) = %v, want nil", code, err)
+		}
+	}
+}
+
+func TestCheckStatusReportsActionStatusAndBody(t *testing.T) {
+	for _, code := range []int{http.StatusMultipleChoices, http.StatusBadRequest, http.StatusNotFound, http.StatusInternalServerError} {
+		status := http.StatusText(code)
+		err := CheckStatus("get field", respond(code, status, `{"message":"nope"}`))
+		if err == nil {
+			t.Fatalf("CheckStatus(%d) = nil, want error", code)
+		}
+		for _, want := range []string{"get field", status, `{"message":"nope"}`} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("CheckStatus(%d) = %q, want it to contain %q", code, err, want)
+			}
+		}
+	}
+}
+
+func TestNotFound(t *testing.T) {
+	for code, want := range map[int]bool{http.StatusNotFound: true, http.StatusOK: false, http.StatusGone: false, http.StatusInternalServerError: false} {
+		if got := NotFound(respond(code, http.StatusText(code), "")); got != want {
+			t.Errorf("NotFound(%d) = %v, want %v", code, got, want)
+		}
+	}
+}
+
+func TestConnectHandsAuthenticatedClientToExternal(t *testing.T) {
+	var gotPath, gotAuth string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotAuth = r.Header.Get("Authorization")
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	t.Cleanup(srv.Close)
+
+	s := runtime.NewScheme()
+	for _, add := range []func(*runtime.Scheme) error{corev1.AddToScheme, v1beta1.SchemeBuilder.AddToScheme} {
+		if err := add(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pc := &v1beta1.ProviderConfig{
+		ObjectMeta: metav1.ObjectMeta{Name: "default", Namespace: "team-a"},
+		Spec: v1beta1.ProviderConfigSpec{Credentials: v1beta1.ProviderCredentials{
+			Source: xpv2.CredentialsSourceSecret,
+			CommonCredentialSelectors: xpv2.CommonCredentialSelectors{SecretRef: &xpv2.SecretKeySelector{
+				SecretReference: xpv2.SecretReference{Name: "documenso-creds"},
+				Key:             "credentials",
+			}},
+		}},
+	}
+	secret := &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{Name: "documenso-creds", Namespace: "team-a"},
+		Data:       map[string][]byte{"credentials": []byte(`{"token":"api_t","url":"` + srv.URL + `"}`)},
+	}
+	kube := kfake.NewClientBuilder().WithScheme(s).WithObjects(pc, secret).Build()
+
+	cr := &fake.ModernManaged{ObjectMeta: metav1.ObjectMeta{Name: "envelope", Namespace: "team-a", UID: "envelope-uid"}}
+	cr.SetProviderConfigReference(&xpv2.ProviderConfigReference{Kind: v1beta1.ProviderConfigKind, Name: "default"})
+
+	var gotClient *documenso.ClientWithResponses
+	newExternal := func(c *documenso.ClientWithResponses) managed.TypedExternalClient[*fake.ModernManaged] {
+		gotClient = c
+		return nil
+	}
+
+	if _, err := connector(kube, newExternal).Connect(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := gotClient.EnvelopeFieldGetWithResponse(t.Context(), 7); err != nil {
+		t.Fatal(err)
+	}
+	if want := "/api/v2/envelope/field/7"; gotPath != want {
+		t.Errorf("request path = %q, want %q", gotPath, want)
+	}
+	if want := "api_t"; gotAuth != want {
+		t.Errorf("Authorization = %q, want %q", gotAuth, want)
+	}
+}
