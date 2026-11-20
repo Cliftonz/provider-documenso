@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 The provider-documenso authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+package: documenso
+output: client.gen.go
+generate:
+  models: true
+  client: true
+output-options:
+  nullable-type: true
+  user-templates:
+    imports.tmpl: templates/imports.tmpl
+  include-operation-ids:
+    - envelope-attachment-find
+    - envelope-attachment-create
+    - envelope-attachment-update
+    - envelope-attachment-delete
+    - envelope-item-createMany
+    - envelope-item-updateMany
+    - envelope-item-delete
+    - envelope-recipient-get
+    - envelope-recipient-createMany
+    - envelope-recipient-updateMany
+    - envelope-recipient-delete
+    - envelope-field-get
+    - envelope-field-createMany
+    - envelope-field-updateMany
+    - envelope-field-delete
+    - envelope-find
+    - envelope-get
+    - envelope-create
+    - envelope-update
+    - envelope-delete
+    - folder-findFolders
+    - folder-createFolder
+    - folder-updateFolder
+    - folder-deleteFolder
