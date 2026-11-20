@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-load harness-helpers
+load helpers
 
 setup() {
   setup_stubs
@@ -31,6 +31,18 @@ example() {
   grep -q 'package: xpkg.upbound.io/cliftonz/provider-documenso:v9.9.9' applied.yaml
   grep -q 'kind: DeploymentRuntimeConfig' applied.yaml
   grep -q 'kubectl wait provider.pkg provider-documenso --for condition=Healthy' "$CALLS"
+}
+
+@test "local mode builds and deploys the provider pinned to a source digest" {
+  mkdir -p apis internal cmd/provider package cluster/images
+  touch apis/a.go go.mod go.sum
+  run test/harness/e2e.sh
+  [ "$status" -eq 0 ]
+  grep -qx 'make build PLATFORMS=linux_amd64' "$CALLS"
+  digest=$(sed -n 's/^make e2e.provider KIND_CLUSTER_NAME=documenso-e2e LOCAL_XPKG_DIGEST=\(sha256:[0-9a-f]\{64\}\) DRC_FILE=test\/harness\/runtimeconfig.yaml$/\1/p' "$CALLS")
+  [ -n "$digest" ]
+  grep -qF "kubectl wait provider.pkg provider-documenso --for=jsonpath={.status.currentIdentifier}=xpkg.crossplane.internal/dev/provider-documenso@$digest" "$CALLS"
+  [ ! -e applied.yaml ]
 }
 
 @test "exports the credentials and the hook environment to uptest" {

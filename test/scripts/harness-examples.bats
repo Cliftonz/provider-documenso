@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-load harness-helpers
+load helpers
 
 setup() {
   cd "$BATS_TEST_TMPDIR"

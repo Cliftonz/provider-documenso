@@ -30,7 +30,7 @@ test/harness/down.sh   # delete the cluster and test/harness/.out
 
 It also writes `test/harness/.out/documenso.env` with `DOCUMENSO_URL` (`http://localhost:30300`, the host side of the same app through the NodePort) and `DOCUMENSO_TOKEN`; `e2e.sh` exports them for the API test hooks.
 
-`bootstrap.sh` signs up `admin@documenso-e2e.local` through the web app's auth API, marks the email verified, stores a fresh token for the personal team in Postgres and checks that `GET /api/v2/envelope` returns 200 with it. Running `up.sh` again skips the sign-up and replaces the token.
+`bootstrap.sh` produces a verified API token for the personal team of the e2e user `admin@documenso-e2e.local`, a fresh one on every `up.sh`.
 
 ## SaaS mode
 
@@ -43,4 +43,4 @@ E2E_TARGET=saas test/harness/e2e.sh
 
 ## API test hooks
 
-Each example root runs `<group>/v1alpha1/testhooks/<kind>-api.sh` against the Documenso API with the e2e token: as post-assert hook it checks the created object, as pre-delete hook with `updated` it checks the update-parameter value, and as post-delete hook with `deleted` it waits for the MR to go and the object to be gone. `examples/namespaced/testhooks/documenso.sh` holds the shared phases.
+Each example root runs `<group>/v1alpha1/testhooks/<kind>-api.sh` to confirm through the Documenso API, with the e2e token, that create, update and delete really reached Documenso; `examples/namespaced/testhooks/documenso.sh` holds the shared helpers.

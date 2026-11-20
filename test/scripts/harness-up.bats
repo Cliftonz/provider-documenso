@@ -3,18 +3,17 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-load harness-helpers
+load helpers
 
 setup() {
   setup_stubs
   cd "$BATS_TEST_TMPDIR"
   cp -r "$ROOT/test/harness" harness
   rm -rf harness/.out
-  stub kind 'exit 0'
+  stub kind
 }
 
 @test "saas mode writes the credentials from the environment without deploying Documenso" {
-  stub docker 'exit 1'
   stub kubectl 'exit 1'
   E2E_TARGET=saas DOCUMENSO_TOKEN=api_abc DOCUMENSO_URL=https://sign.example.com run harness/up.sh
   [ "$status" -eq 0 ]

@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-load harness-helpers
+load helpers
 
 setup() {
   setup_stubs
