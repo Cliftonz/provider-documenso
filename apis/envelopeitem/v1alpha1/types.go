@@ -12,7 +12,6 @@ import (
 
 // +kubebuilder:validation:XValidation:rule="has(self.envelopeId) || has(self.envelopeIdRef) || has(self.envelopeIdSelector)",message="at least one of envelopeId, envelopeIdRef, envelopeIdSelector is required"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.envelopeId) || (has(self.envelopeId) && self.envelopeId == oldSelf.envelopeId)",message="envelopeId is immutable"
-// +kubebuilder:validation:XValidation:rule="!has(oldSelf.fileSecretRef) || (has(self.fileSecretRef) && self.fileSecretRef == oldSelf.fileSecretRef)",message="fileSecretRef is immutable"
 type EnvelopeItemParameters struct {
 	// EnvelopeID is the id of the template envelope holding the item. It cannot be changed.
 	// +crossplane:generate:reference:type=github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1.Envelope
@@ -28,6 +27,7 @@ type EnvelopeItemParameters struct {
 	// FileSecretRef selects a key, in a Secret in the item's namespace, holding the PDF.
 	// The PDF is uploaded once at creation, named after the key; later changes to the Secret are ignored.
 	// It cannot be changed.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="fileSecretRef is immutable"
 	FileSecretRef xpv2.LocalSecretKeySelector `json:"fileSecretRef"`
 
 	// Title is late-initialized from the remote item when omitted.

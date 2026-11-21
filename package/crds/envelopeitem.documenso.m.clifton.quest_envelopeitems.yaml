@@ -156,6 +156,9 @@ spec:
                     - key
                     - name
                     type: object
+                    x-kubernetes-validations:
+                    - message: fileSecretRef is immutable
+                      rule: self == oldSelf
                   order:
                     description: Order is late-initialized from the remote item when
                       omitted.
@@ -177,9 +180,6 @@ spec:
                 - message: envelopeId is immutable
                   rule: '!has(oldSelf.envelopeId) || (has(self.envelopeId) && self.envelopeId
                     == oldSelf.envelopeId)'
-                - message: fileSecretRef is immutable
-                  rule: '!has(oldSelf.fileSecretRef) || (has(self.fileSecretRef) &&
-                    self.fileSecretRef == oldSelf.fileSecretRef)'
               managementPolicies:
                 default:
                 - '*'

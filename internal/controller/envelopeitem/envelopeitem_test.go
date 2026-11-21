@@ -184,6 +184,14 @@ func TestObserveItemMissingFromEnvelopeDoesNotExist(t *testing.T) {
 	assertReceived(t, api, getEnvelope)
 }
 
+func TestObserveSoftDeletedEnvelopeDoesNotExist(t *testing.T) {
+	deleted := strings.Replace(envelopeJSON, `"deletedAt":null`, `"deletedAt":"2026-11-21T18:00:00.000Z"`, 1)
+	api := &fakeAPI{status: http.StatusOK, responses: []string{deleted}}
+	got, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, nil, nil))
+	assertDoesNotExist(t, got, err)
+	assertReceived(t, api, getEnvelope)
+}
+
 func TestObserveServerErrorIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusInternalServerError, responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, nil, nil))

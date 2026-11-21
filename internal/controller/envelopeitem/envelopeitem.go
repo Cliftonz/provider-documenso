@@ -48,13 +48,14 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeItem) (mana
 		return managed.ExternalObservation{}, err
 	}
 	var envelope struct {
+		DeletedAt     *string                            `json:"deletedAt"`
 		EnvelopeItems []v1alpha1.EnvelopeItemObservation `json:"envelopeItems"`
 	}
 	if err := json.Unmarshal(resp.Body, &envelope); err != nil {
 		return managed.ExternalObservation{}, err
 	}
 	i := slices.IndexFunc(envelope.EnvelopeItems, func(o v1alpha1.EnvelopeItemObservation) bool { return o.ID == id })
-	if i < 0 {
+	if envelope.DeletedAt != nil || i < 0 {
 		return managed.ExternalObservation{}, nil
 	}
 	o := envelope.EnvelopeItems[i]

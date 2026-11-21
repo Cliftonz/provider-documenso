@@ -13,10 +13,10 @@ type: Opaque
 data:
   example.pdf: JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSA+PgplbmRvYmoKeHJlZgowIDQKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDQgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjE4NgolJUVPRgo=
 ---
-apiVersion: folder.documenso.m.clifton.quest/v1alpha1
-kind: Folder
+apiVersion: envelope.documenso.m.clifton.quest/v1alpha1
+kind: Envelope
 metadata:
-  name: example-envelopeitem-folder
+  name: example-envelopeitem-envelope
   namespace: default
   annotations:
     meta.upbound.io/example-id: envelopeitem/v1alpha1/envelopeitem
@@ -26,24 +26,7 @@ spec:
     kind: ProviderConfig
     name: default
   forProvider:
-    name: example-envelopeitem-folder
-    type: TEMPLATE
----
-apiVersion: envelope.documenso.m.clifton.quest/v1alpha1
-kind: Envelope
-metadata:
-  name: example-envelopeitem-envelope
-  namespace: default
-  annotations:
-    meta.upbound.io/example-id: envelopeitem/v1alpha1/envelopeitem
-spec:
-  providerConfigRef:
-    kind: ProviderConfig
-    name: default
-  forProvider:
     title: example-envelopeitem-envelope
-    folderIdRef:
-      name: example-envelopeitem-folder
 ---
 apiVersion: envelopeitem.documenso.m.clifton.quest/v1alpha1
 kind: EnvelopeItem
