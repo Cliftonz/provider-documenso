@@ -58,6 +58,8 @@ spec:
               forProvider:
                 properties:
                   name:
+                    maxLength: 100
+                    minLength: 2
                     type: string
                   parentId:
                     description: ParentID is the id of the parent folder. Omitting

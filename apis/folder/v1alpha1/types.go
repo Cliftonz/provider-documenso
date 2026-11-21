@@ -12,6 +12,8 @@ import (
 
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.type) || (has(self.type) && self.type == oldSelf.type)",message="type is immutable"
 type FolderParameters struct {
+	// +kubebuilder:validation:MinLength=2
+	// +kubebuilder:validation:MaxLength=100
 	Name string `json:"name"`
 
 	// ParentID is the id of the parent folder. Omitting it places the folder at the root.

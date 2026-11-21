@@ -109,6 +109,20 @@ func TestFolderValidation(t *testing.T) {
 		}
 	})
 
+	t.Run("name shorter than 2 characters is rejected", func(t *testing.T) {
+		err := kube.Create(t.Context(), folder("short-name", v1alpha1.FolderParameters{Name: "C"}))
+		if err == nil || !strings.Contains(err.Error(), "should be at least 2 chars long") {
+			t.Errorf("create error = %v, want name too short", err)
+		}
+	})
+
+	t.Run("name longer than 100 characters is rejected", func(t *testing.T) {
+		err := kube.Create(t.Context(), folder("long-name", v1alpha1.FolderParameters{Name: strings.Repeat("c", 101)}))
+		if err == nil || !strings.Contains(err.Error(), "may not be more than 100 bytes") {
+			t.Errorf("create error = %v, want name too long", err)
+		}
+	})
+
 	t.Run("a fully specified folder is accepted", func(t *testing.T) {
 		f := folder("valid", v1alpha1.FolderParameters{
 			Name:       "Contracts",
