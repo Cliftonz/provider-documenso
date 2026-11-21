@@ -266,8 +266,6 @@ spec:
                     items:
                       type: string
                     type: array
-                  documentId:
-                    type: integer
                   email:
                     type: string
                   envelopeId:
@@ -292,8 +290,6 @@ spec:
                     type: integer
                   signingStatus:
                     type: string
-                  templateId:
-                    type: integer
                 type: object
               conditions:
                 description: Conditions of the resource.

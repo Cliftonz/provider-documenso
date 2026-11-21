@@ -66,8 +66,6 @@ type EnvelopeRecipientObservation struct {
 	SignedAt        *string  `json:"signedAt,omitempty"`
 	ExpiresAt       *string  `json:"expiresAt,omitempty"`
 	RejectionReason *string  `json:"rejectionReason,omitempty"`
-	DocumentID      *int     `json:"documentId,omitempty"`
-	TemplateID      *int     `json:"templateId,omitempty"`
 }
 
 type EnvelopeRecipientSpec struct {
