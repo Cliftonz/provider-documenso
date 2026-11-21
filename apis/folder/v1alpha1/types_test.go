@@ -29,7 +29,11 @@ func apiServer(t *testing.T) client.Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = env.Stop() })
+	t.Cleanup(func() {
+		if err := env.Stop(); err != nil {
+			t.Error(err)
+		}
+	})
 
 	s := runtime.NewScheme()
 	if err := v1alpha1.SchemeBuilder.AddToScheme(s); err != nil {
@@ -62,6 +66,18 @@ func TestFolderValidation(t *testing.T) {
 			t.Fatal(err)
 		}
 		f.Spec.ForProvider.Type = ptr("TEMPLATE")
+		err := kube.Update(t.Context(), f)
+		if err == nil || !strings.Contains(err.Error(), "type is immutable") {
+			t.Errorf("update error = %v, want type is immutable", err)
+		}
+	})
+
+	t.Run("type cannot be removed once set", func(t *testing.T) {
+		f := folder("removed-type", v1alpha1.FolderParameters{Name: "Contracts", Type: ptr("DOCUMENT")})
+		if err := kube.Create(t.Context(), f); err != nil {
+			t.Fatal(err)
+		}
+		f.Spec.ForProvider.Type = nil
 		err := kube.Update(t.Context(), f)
 		if err == nil || !strings.Contains(err.Error(), "type is immutable") {
 			t.Errorf("update error = %v, want type is immutable", err)

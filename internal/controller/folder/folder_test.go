@@ -24,10 +24,10 @@ import (
 )
 
 const (
-	folderID   = "fld_1"
-	folderName = "Contracts"
-	listQuery  = "page=1&perPage=100"
-	contracts  = `{"id":"fld_1","name":"Contracts","userId":3,"teamId":7,"parentId":"fld_parent","pinned":false,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-02T00:00:00.000Z","visibility":"EVERYONE","type":"DOCUMENT"}`
+	folderID      = "fld_1"
+	folderName    = "Contracts"
+	listQuery     = "page=1&perPage=100"
+	contractsJSON = `{"id":"fld_1","name":"Contracts","userId":3,"teamId":7,"parentId":"fld_parent","pinned":false,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-02T00:00:00.000Z","visibility":"EVERYONE","type":"DOCUMENT"}`
 )
 
 type request struct {
@@ -46,9 +46,16 @@ type fakeAPI struct {
 func connectTo(t *testing.T, api *fakeAPI) *external {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		raw, _ := io.ReadAll(r.Body)
+		raw, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+		}
 		var body map[string]any
-		_ = json.Unmarshal(raw, &body)
+		if len(raw) > 0 {
+			if err := json.Unmarshal(raw, &body); err != nil {
+				t.Error(err)
+			}
+		}
 		api.received = append(api.received, request{Method: r.Method, Path: r.URL.Path, Query: r.URL.RawQuery, Body: body})
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(api.status)
@@ -66,7 +73,7 @@ func list(totalPages int, folders ...string) string {
 	return `{"data":[` + strings.Join(folders, ",") + `],"count":1,"currentPage":1,"perPage":100,"totalPages":` + strconv.Itoa(totalPages) + `}`
 }
 
-func folder(externalName string, fp v1alpha1.FolderParameters) *v1alpha1.Folder {
+func newFolder(externalName string, fp v1alpha1.FolderParameters) *v1alpha1.Folder {
 	cr := &v1alpha1.Folder{Spec: v1alpha1.FolderSpec{ForProvider: fp}}
 	meta.SetExternalName(cr, externalName)
 	return cr
@@ -85,7 +92,7 @@ func assertReceived(t *testing.T, api *fakeAPI, want ...request) {
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 	api := &fakeAPI{}
-	got, err := connectTo(t, api).Observe(t.Context(), folder("", v1alpha1.FolderParameters{Name: folderName}))
+	got, err := connectTo(t, api).Observe(t.Context(), newFolder("", v1alpha1.FolderParameters{Name: folderName}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,8 +103,8 @@ func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 }
 
 func TestObserveNotInListDoesNotExist(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{list(1, strings.Replace(contracts, folderID, "fld_other", 1))}}
-	got, err := connectTo(t, api).Observe(t.Context(), folder(folderID, v1alpha1.FolderParameters{Name: folderName}))
+	api := &fakeAPI{status: http.StatusOK, responses: []string{list(1, strings.Replace(contractsJSON, folderID, "fld_other", 1))}}
+	got, err := connectTo(t, api).Observe(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +116,7 @@ func TestObserveNotInListDoesNotExist(t *testing.T) {
 
 func TestObserveListServerErrorIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusInternalServerError, responses: []string{`{"message":"boom"}`}}
-	_, err := connectTo(t, api).Observe(t.Context(), folder(folderID, v1alpha1.FolderParameters{Name: folderName}))
+	_, err := connectTo(t, api).Observe(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName}))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
@@ -117,10 +124,10 @@ func TestObserveListServerErrorIsAnError(t *testing.T) {
 
 func TestObserveFindsFolderOnLaterPage(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{
-		list(2, strings.Replace(contracts, folderID, "fld_other", 1)),
-		list(2, contracts),
+		list(2, strings.Replace(contractsJSON, folderID, "fld_other", 1)),
+		list(2, contractsJSON),
 	}}
-	got, err := connectTo(t, api).Observe(t.Context(), folder(folderID, v1alpha1.FolderParameters{Name: folderName}))
+	got, err := connectTo(t, api).Observe(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,8 +141,8 @@ func TestObserveFindsFolderOnLaterPage(t *testing.T) {
 }
 
 func TestObserveExistingFolderLateInitializes(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{list(1, contracts)}}
-	cr := folder(folderID, v1alpha1.FolderParameters{Name: folderName, ParentID: ptr("fld_parent")})
+	api := &fakeAPI{status: http.StatusOK, responses: []string{list(1, contractsJSON)}}
+	cr := newFolder(folderID, v1alpha1.FolderParameters{Name: folderName, ParentID: ptr("fld_parent")})
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
 		t.Fatal(err)
@@ -181,37 +188,37 @@ func TestObserveUpToDateComparesMutableFields(t *testing.T) {
 		want   bool
 	}{
 		"Matching": {
-			remote: contracts,
+			remote: contractsJSON,
 			spec:   matching,
 			want:   true,
 		},
 		"BothAtRoot": {
-			remote: strings.Replace(contracts, `"fld_parent"`, "null", 1),
+			remote: strings.Replace(contractsJSON, `"fld_parent"`, "null", 1),
 			spec:   with(func(fp *v1alpha1.FolderParameters) { fp.ParentID = nil }),
 			want:   true,
 		},
 		"NameDiffers": {
-			remote: contracts,
+			remote: contractsJSON,
 			spec:   with(func(fp *v1alpha1.FolderParameters) { fp.Name = "Invoices" }),
 			want:   false,
 		},
 		"ParentDiffers": {
-			remote: contracts,
+			remote: contractsJSON,
 			spec:   with(func(fp *v1alpha1.FolderParameters) { fp.ParentID = ptr("fld_other") }),
 			want:   false,
 		},
 		"ParentOmittedButSetRemotely": {
-			remote: contracts,
+			remote: contractsJSON,
 			spec:   with(func(fp *v1alpha1.FolderParameters) { fp.ParentID = nil }),
 			want:   false,
 		},
 		"VisibilityDiffers": {
-			remote: contracts,
+			remote: contractsJSON,
 			spec:   with(func(fp *v1alpha1.FolderParameters) { fp.Visibility = ptr("ADMIN") }),
 			want:   false,
 		},
 		"PinnedDiffers": {
-			remote: contracts,
+			remote: contractsJSON,
 			spec:   with(func(fp *v1alpha1.FolderParameters) { fp.Pinned = ptr(true) }),
 			want:   false,
 		},
@@ -219,7 +226,7 @@ func TestObserveUpToDateComparesMutableFields(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			api := &fakeAPI{status: http.StatusOK, responses: []string{list(1, tc.remote)}}
-			got, err := connectTo(t, api).Observe(t.Context(), folder(folderID, tc.spec))
+			got, err := connectTo(t, api).Observe(t.Context(), newFolder(folderID, tc.spec))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -231,8 +238,8 @@ func TestObserveUpToDateComparesMutableFields(t *testing.T) {
 }
 
 func TestCreatePostsFolderAndSetsExternalName(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{contracts}}
-	cr := folder("", v1alpha1.FolderParameters{Name: folderName, ParentID: ptr("fld_parent"), Type: ptr("DOCUMENT"), Visibility: ptr("ADMIN"), Pinned: ptr(true)})
+	api := &fakeAPI{status: http.StatusOK, responses: []string{contractsJSON}}
+	cr := newFolder("", v1alpha1.FolderParameters{Name: folderName, ParentID: ptr("fld_parent"), Type: ptr("DOCUMENT"), Visibility: ptr("ADMIN"), Pinned: ptr(true)})
 	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -248,15 +255,15 @@ func TestCreatePostsFolderAndSetsExternalName(t *testing.T) {
 
 func TestCreateRejectedIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusBadRequest, responses: []string{`{"message":"invalid"}`}}
-	_, err := connectTo(t, api).Create(t.Context(), folder("", v1alpha1.FolderParameters{Name: "x"}))
+	_, err := connectTo(t, api).Create(t.Context(), newFolder("", v1alpha1.FolderParameters{Name: "x"}))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
 	}
 }
 
 func TestUpdatePostsMutableFields(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{contracts}}
-	cr := folder(folderID, v1alpha1.FolderParameters{Name: folderName, ParentID: ptr("fld_parent"), Type: ptr("DOCUMENT"), Visibility: ptr("ADMIN"), Pinned: ptr(true)})
+	api := &fakeAPI{status: http.StatusOK, responses: []string{contractsJSON}}
+	cr := newFolder(folderID, v1alpha1.FolderParameters{Name: folderName, ParentID: ptr("fld_parent"), Type: ptr("DOCUMENT"), Visibility: ptr("ADMIN"), Pinned: ptr(true)})
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -271,8 +278,8 @@ func TestUpdatePostsMutableFields(t *testing.T) {
 }
 
 func TestUpdateWithoutParentMovesFolderToRoot(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{contracts}}
-	cr := folder(folderID, v1alpha1.FolderParameters{Name: folderName, Type: ptr("DOCUMENT"), Visibility: ptr("EVERYONE"), Pinned: ptr(false)})
+	api := &fakeAPI{status: http.StatusOK, responses: []string{contractsJSON}}
+	cr := newFolder(folderID, v1alpha1.FolderParameters{Name: folderName, Type: ptr("DOCUMENT"), Visibility: ptr("EVERYONE"), Pinned: ptr(false)})
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +295,7 @@ func TestUpdateWithoutParentMovesFolderToRoot(t *testing.T) {
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusBadRequest, responses: []string{`{"message":"invalid"}`}}
-	_, err := connectTo(t, api).Update(t.Context(), folder(folderID, v1alpha1.FolderParameters{Name: folderName}))
+	_, err := connectTo(t, api).Update(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName}))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
 	}
@@ -296,7 +303,7 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 
 func TestDeletePostsFolderID(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{`{"success":true}`}}
-	if _, err := connectTo(t, api).Delete(t.Context(), folder(folderID, v1alpha1.FolderParameters{Name: folderName})); err != nil {
+	if _, err := connectTo(t, api).Delete(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName})); err != nil {
 		t.Fatal(err)
 	}
 	assertReceived(t, api, request{Method: http.MethodPost, Path: "/api/v2/folder/delete", Body: map[string]any{"folderId": folderID}})
@@ -304,14 +311,14 @@ func TestDeletePostsFolderID(t *testing.T) {
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
 	api := &fakeAPI{status: http.StatusNotFound, responses: []string{`{"message":"Folder not found"}`}}
-	if _, err := connectTo(t, api).Delete(t.Context(), folder(folderID, v1alpha1.FolderParameters{Name: folderName})); err != nil {
+	if _, err := connectTo(t, api).Delete(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName})); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusInternalServerError, responses: []string{`{"message":"boom"}`}}
-	_, err := connectTo(t, api).Delete(t.Context(), folder(folderID, v1alpha1.FolderParameters{Name: folderName}))
+	_, err := connectTo(t, api).Delete(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName}))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
