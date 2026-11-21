@@ -463,6 +463,10 @@ spec:
                   rule: self.type == oldSelf.type
                 - message: fieldMeta is not allowed for FREE_SIGNATURE
                   rule: '!has(self.fieldMeta) || self.type != ''FREE_SIGNATURE'''
+                - message: RADIO and CHECKBOX values require id and checked
+                  rule: (self.type != 'RADIO' && self.type != 'CHECKBOX') || !has(self.fieldMeta)
+                    || !has(self.fieldMeta.values) || self.fieldMeta.values.all(v,
+                    has(v.id) && has(v.checked))
               managementPolicies:
                 default:
                 - '*'

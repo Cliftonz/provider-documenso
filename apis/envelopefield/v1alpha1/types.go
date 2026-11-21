@@ -16,6 +16,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.recipientId) || (has(self.recipientId) && self.recipientId == oldSelf.recipientId)",message="recipientId is immutable"
 // +kubebuilder:validation:XValidation:rule="self.type == oldSelf.type",message="type is immutable"
 // +kubebuilder:validation:XValidation:rule="!has(self.fieldMeta) || self.type != 'FREE_SIGNATURE'",message="fieldMeta is not allowed for FREE_SIGNATURE"
+// +kubebuilder:validation:XValidation:rule="(self.type != 'RADIO' && self.type != 'CHECKBOX') || !has(self.fieldMeta) || !has(self.fieldMeta.values) || self.fieldMeta.values.all(v, has(v.id) && has(v.checked))",message="RADIO and CHECKBOX values require id and checked"
 type EnvelopeFieldParameters struct {
 	// EnvelopeID is the id of the template envelope the field belongs to. It cannot be changed once set.
 	// +crossplane:generate:reference:type=github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1.Envelope

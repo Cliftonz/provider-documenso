@@ -120,6 +120,20 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 		"large-spacing":       {params: withMeta(v1alpha1.FieldMeta{LetterSpacing: ptr(100.5)}), want: "spec.forProvider.fieldMeta.letterSpacing: Invalid value"},
 		"small-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: ptr(0.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
 		"large-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: ptr(10.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
+		"checkbox-value-without-id": {
+			params: with(func(p *v1alpha1.EnvelopeFieldParameters) {
+				p.Type = "CHECKBOX"
+				p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{Checked: ptr(true), Value: "Yes"}}}
+			}),
+			want: "RADIO and CHECKBOX values require id and checked",
+		},
+		"radio-value-without-checked": {
+			params: with(func(p *v1alpha1.EnvelopeFieldParameters) {
+				p.Type = "RADIO"
+				p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Value: "A"}}}
+			}),
+			want: "RADIO and CHECKBOX values require id and checked",
+		},
 		"meta-on-free-signature": {
 			params: with(func(p *v1alpha1.EnvelopeFieldParameters) {
 				p.Type = "FREE_SIGNATURE"
@@ -191,6 +205,14 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 		"enums-auto-left-top":            withMeta(v1alpha1.FieldMeta{Overflow: ptr("auto"), TextAlign: ptr("left"), VerticalAlign: ptr("top"), FontFamily: ptr("sans-serif"), Direction: ptr("vertical")}),
 		"enums-horizontal-center-middle": withMeta(v1alpha1.FieldMeta{Overflow: ptr("horizontal"), TextAlign: ptr("center"), VerticalAlign: ptr("middle")}),
 		"enums-vertical":                 withMeta(v1alpha1.FieldMeta{Overflow: ptr("vertical")}),
+		"dropdown-value-only": with(func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.Type = "DROPDOWN"
+			p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{Value: "Option 1"}}}
+		}),
+		"checkbox-with-id-and-checked": with(func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.Type = "CHECKBOX"
+			p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(false), Value: "Yes"}}}
+		}),
 	}
 	for name, p := range accepted {
 		t.Run(name, func(t *testing.T) {
