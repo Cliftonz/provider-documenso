@@ -48,18 +48,18 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 	if o.DeletedAt != nil {
 		return managed.ExternalObservation{}, nil
 	}
-	remote := kit.Convert[v1alpha1.EnvelopeParameters](map[string]any{
+	remote := kit.MustConvert[v1alpha1.EnvelopeParameters](map[string]any{
 		"title":            o.Title,
 		"externalId":       o.ExternalID,
 		"visibility":       o.Visibility,
 		"globalAccessAuth": o.AuthOptions.GlobalAccessAuth,
 		"globalActionAuth": o.AuthOptions.GlobalActionAuth,
+		"folderId":         o.FolderID,
 		"templateType":     o.TemplateType,
 		"meta":             o.DocumentMeta,
 	})
 	fp := &cr.Spec.ForProvider
-	lateInitialized := kit.LateInitialize(fp, remote)
-	remote.FolderID = o.FolderID
+	lateInitialized := lateInitializeExceptFolderAndEmptyAuth(fp, remote)
 	desired := *fp
 	desired.FolderIDRef, desired.FolderIDSelector = nil, nil
 	cr.Status.AtProvider = o
@@ -71,6 +71,17 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 	}, nil
 }
 
+func lateInitializeExceptFolderAndEmptyAuth(fp *v1alpha1.EnvelopeParameters, remote v1alpha1.EnvelopeParameters) bool {
+	remote.FolderID = fp.FolderID
+	if fp.GlobalAccessAuth != nil {
+		remote.GlobalAccessAuth = fp.GlobalAccessAuth
+	}
+	if fp.GlobalActionAuth != nil {
+		remote.GlobalActionAuth = fp.GlobalActionAuth
+	}
+	return kit.LateInitialize(fp, remote)
+}
+
 func (e *external) Create(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalCreation, error) {
 	p := cr.Spec.ForProvider
 	p.FolderIDRef, p.FolderIDSelector, p.TemplateType = nil, nil, nil
@@ -78,12 +89,8 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.Envelope) (managed.E
 		v1alpha1.EnvelopeParameters
 		Type string `json:"type"`
 	}{p, "TEMPLATE"})
-	var body bytes.Buffer
-	w := multipart.NewWriter(&body)
-	if err := errors.Join(w.WriteField("payload", string(payload)), w.Close()); err != nil {
-		return managed.ExternalCreation{}, err
-	}
-	resp, err := e.client.EnvelopeCreateWithBodyWithResponse(ctx, w.FormDataContentType(), &body)
+	contentType, body := mustMultipartPayload(payload)
+	resp, err := e.client.EnvelopeCreateWithBodyWithResponse(ctx, contentType, body)
 	if err != nil {
 		return managed.ExternalCreation{}, err
 	}
@@ -94,9 +101,20 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.Envelope) (managed.E
 	return managed.ExternalCreation{}, nil
 }
 
-type updateData struct {
+func mustMultipartPayload(payload []byte) (string, *bytes.Buffer) {
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	if err := errors.Join(w.WriteField("payload", string(payload)), w.Close()); err != nil {
+		panic(err)
+	}
+	return w.FormDataContentType(), &body
+}
+
+type dataWithNullFolderAndEmptyAuth struct {
 	v1alpha1.EnvelopeParameters
-	FolderID *string `json:"folderId"`
+	GlobalAccessAuth []string `json:"globalAccessAuth"`
+	GlobalActionAuth []string `json:"globalActionAuth"`
+	FolderID         *string  `json:"folderId"`
 }
 
 func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalUpdate, error) {
@@ -104,10 +122,15 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.E
 	data := cr.Spec.ForProvider
 	data.FolderIDRef, data.FolderIDSelector, data.Meta = nil, nil, nil
 	body := kit.MustJSON(struct {
-		EnvelopeID string                 `json:"envelopeId"`
-		Data       updateData             `json:"data"`
-		Meta       *v1alpha1.EnvelopeMeta `json:"meta,omitempty"`
-	}{id, updateData{data, data.FolderID}, cr.Spec.ForProvider.Meta})
+		EnvelopeID string                         `json:"envelopeId"`
+		Data       dataWithNullFolderAndEmptyAuth `json:"data"`
+		Meta       *v1alpha1.EnvelopeMeta         `json:"meta,omitempty"`
+	}{id, dataWithNullFolderAndEmptyAuth{
+		EnvelopeParameters: data,
+		GlobalAccessAuth:   append([]string{}, data.GlobalAccessAuth...),
+		GlobalActionAuth:   append([]string{}, data.GlobalActionAuth...),
+		FolderID:           data.FolderID,
+	}, cr.Spec.ForProvider.Meta})
 	resp, err := e.client.EnvelopeUpdateWithBodyWithResponse(ctx, "application/json", bytes.NewReader(body))
 	if err != nil {
 		return managed.ExternalUpdate{}, err

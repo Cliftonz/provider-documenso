@@ -48,7 +48,14 @@ func connectTo(t *testing.T, api *fakeAPI) *external {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got := request{Method: r.Method, Path: r.URL.Path}
-		mediaType, params, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		var mediaType string
+		var params map[string]string
+		if ct := r.Header.Get("Content-Type"); ct != "" {
+			var err error
+			if mediaType, params, err = mime.ParseMediaType(ct); err != nil {
+				t.Error(err)
+			}
+		}
 		raw := readBody(t, r.Body)
 		if mediaType == "multipart/form-data" {
 			parts := multipart.NewReader(strings.NewReader(string(raw)), params["boundary"])
@@ -75,7 +82,9 @@ func connectTo(t *testing.T, api *fakeAPI) *external {
 		api.received = append(api.received, got)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(api.status)
-		_, _ = io.WriteString(w, api.responses[len(api.received)-1])
+		if _, err := io.WriteString(w, api.responses[len(api.received)-1]); err != nil {
+			t.Error(err)
+		}
 	}))
 	t.Cleanup(srv.Close)
 	c, err := documenso.NewClientWithResponses(srv.URL + "/api/v2")
@@ -249,6 +258,24 @@ func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 	}
 }
 
+func TestObserveKeepsEmptyAuthListsForClearing(t *testing.T) {
+	api := &fakeAPI{status: http.StatusOK, responses: []string{ndaJSON}}
+	fp := ndaSpec()
+	fp.GlobalAccessAuth = []string{}
+	fp.GlobalActionAuth = []string{}
+	cr := newEnvelope(envelopeID, fp)
+	got, err := connectTo(t, api).Observe(t.Context(), cr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ResourceUpToDate {
+		t.Error("ResourceUpToDate = true, want false so Update clears the remote globalAccessAuth")
+	}
+	if l := cr.Spec.ForProvider.GlobalAccessAuth; len(l) != 0 {
+		t.Errorf("globalAccessAuth = %v, want it to stay empty", l)
+	}
+}
+
 func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 	with := func(edit func(*v1alpha1.EnvelopeParameters)) v1alpha1.EnvelopeParameters {
 		fp := ndaSpec()
@@ -391,6 +418,7 @@ func TestUpdatePostsManagedFieldsAndRefreshesObservation(t *testing.T) {
 				"externalId":       "nda-v1",
 				"visibility":       "MANAGER_AND_ABOVE",
 				"globalAccessAuth": []any{"ACCOUNT"},
+				"globalActionAuth": []any{},
 				"folderId":         folderID,
 				"templateType":     "PRIVATE",
 			},
@@ -431,7 +459,23 @@ func TestUpdateWithoutFolderMovesTemplateToRoot(t *testing.T) {
 		Path:   "/api/v2/envelope/update",
 		Body: map[string]any{
 			"envelopeId": envelopeID,
-			"data":       map[string]any{"title": "NDA", "folderId": nil},
+			"data":       map[string]any{"title": "NDA", "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
+		},
+	})
+}
+
+func TestUpdateWithEmptyAuthListsClearsThem(t *testing.T) {
+	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
+	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA", GlobalAccessAuth: []string{}, GlobalActionAuth: []string{}})
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	assertReceived(t, api, request{
+		Method: http.MethodPost,
+		Path:   "/api/v2/envelope/update",
+		Body: map[string]any{
+			"envelopeId": envelopeID,
+			"data":       map[string]any{"title": "NDA", "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
 		},
 	})
 }

@@ -129,7 +129,7 @@ func MustJSON(v any) []byte {
 	return b
 }
 
-func Convert[T any](v any) T {
+func MustConvert[T any](v any) T {
 	var t T
 	if err := json.Unmarshal(MustJSON(v), &t); err != nil {
 		panic(err)
@@ -138,7 +138,7 @@ func Convert[T any](v any) T {
 }
 
 func LateInitialize[T any](spec *T, observed T) bool {
-	merged := Convert[T](observed)
+	merged := MustConvert[T](observed)
 	if err := json.Unmarshal(MustJSON(spec), &merged); err != nil {
 		panic(err)
 	}

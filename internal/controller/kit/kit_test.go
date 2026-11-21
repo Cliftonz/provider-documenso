@@ -203,11 +203,11 @@ type email struct {
 	Removed *bool `json:"removed,omitempty"`
 }
 
-func TestConvertMapsMatchingJSONFields(t *testing.T) {
-	got := Convert[settings](map[string]any{"subject": "Sign", "auth": []string{"ACCOUNT"}, "id": "x", "email": map[string]bool{"signed": false}})
+func TestMustConvertMapsMatchingJSONFields(t *testing.T) {
+	got := MustConvert[settings](map[string]any{"subject": "Sign", "auth": []string{"ACCOUNT"}, "id": "x", "email": map[string]bool{"signed": false}})
 	want := settings{Subject: ptr("Sign"), Auth: []string{"ACCOUNT"}, Email: &email{Signed: ptr(false)}}
 	if !reflect.DeepEqual(got, want) {
-		t.Errorf("Convert = %s, want %s", encode(t, got), encode(t, want))
+		t.Errorf("MustConvert = %s, want %s", encode(t, got), encode(t, want))
 	}
 }
 
