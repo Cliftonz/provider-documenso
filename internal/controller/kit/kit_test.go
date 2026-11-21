@@ -25,6 +25,8 @@ import (
 	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
 )
 
+const accountAuth = "ACCOUNT"
+
 func respond(code int, status, body string) documenso.EnvelopeFieldGetResponse {
 	return documenso.EnvelopeFieldGetResponse{
 		Body:         []byte(body),
@@ -204,8 +206,8 @@ type email struct {
 }
 
 func TestMustConvertMapsMatchingJSONFields(t *testing.T) {
-	got := MustConvert[settings](map[string]any{"subject": "Sign", "auth": []string{"ACCOUNT"}, "id": "x", "email": map[string]bool{"signed": false}})
-	want := settings{Subject: ptr("Sign"), Auth: []string{"ACCOUNT"}, Email: &email{Signed: ptr(false)}}
+	got := MustConvert[settings](map[string]any{"subject": "Sign", "auth": []string{accountAuth}, "id": "x", "email": map[string]bool{"signed": false}})
+	want := settings{Subject: ptr("Sign"), Auth: []string{accountAuth}, Email: &email{Signed: ptr(false)}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("MustConvert = %s, want %s", encode(t, got), encode(t, want))
 	}
@@ -213,11 +215,11 @@ func TestMustConvertMapsMatchingJSONFields(t *testing.T) {
 
 func TestLateInitializeFillsOnlyUnsetFields(t *testing.T) {
 	spec := settings{Subject: ptr("Mine"), Email: &email{Signed: ptr(true)}}
-	observed := settings{Subject: ptr("Theirs"), Auth: []string{"ACCOUNT"}, Email: &email{Signed: ptr(false), Removed: ptr(false)}}
+	observed := settings{Subject: ptr("Theirs"), Auth: []string{accountAuth}, Email: &email{Signed: ptr(false), Removed: ptr(false)}}
 	if !LateInitialize(&spec, observed) {
 		t.Error("LateInitialize = false, want true")
 	}
-	want := settings{Subject: ptr("Mine"), Auth: []string{"ACCOUNT"}, Email: &email{Signed: ptr(true), Removed: ptr(false)}}
+	want := settings{Subject: ptr("Mine"), Auth: []string{accountAuth}, Email: &email{Signed: ptr(true), Removed: ptr(false)}}
 	if !reflect.DeepEqual(spec, want) {
 		t.Errorf("spec = %s, want %s", encode(t, spec), encode(t, want))
 	}
@@ -227,7 +229,7 @@ func TestLateInitializeFillsOnlyUnsetFields(t *testing.T) {
 }
 
 func TestLateInitializeReportsNoChangeWhenNothingIsUnset(t *testing.T) {
-	spec := settings{Subject: ptr("Mine"), Auth: []string{"ACCOUNT"}}
+	spec := settings{Subject: ptr("Mine"), Auth: []string{accountAuth}}
 	if LateInitialize(&spec, settings{Subject: ptr("Theirs")}) {
 		t.Error("LateInitialize = true, want false")
 	}
@@ -254,7 +256,7 @@ func TestSameJSONComparesEncodings(t *testing.T) {
 }
 
 func TestExactIDPathReplacesTheGeneratedIDSegment(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "http://documenso.test/api/v2/envelope/field/1.6777216e+07", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "http://documenso.test/api/v2/envelope/field/1.6777216e+07", nil)
 	if err := ExactIDPath(16777217)(t.Context(), req); err != nil {
 		t.Fatal(err)
 	}

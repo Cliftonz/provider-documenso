@@ -31,6 +31,7 @@ const (
 	updatedJSON   = `{"data":[{"envelopeId":"envelope_abmxaesukiwyfeoh","envelopeItemId":"envelope_item_wvkcitrihaccstom","type":"TEXT","id":2,"secondaryId":"cmwqsshuz0006t12s0y1v190m","recipientId":1,"page":1,"positionX":"20","positionY":"31.5","width":"25","height":"4","customText":"","inserted":false,"fieldMeta":{"label":"Renamed","type":"text"},"documentId":null,"templateId":1}]}`
 	notFoundJSON  = `{"message":"Field not found","code":"INTERNAL_SERVER_ERROR","data":{"code":"NOT_FOUND","httpStatus":404}}`
 	serverErrJSON = `{"message":"boom"}`
+	typeKey       = "type"
 )
 
 type request struct {
@@ -271,8 +272,8 @@ func TestCreatePostsOneFieldWithDerivedMetaTypeAndSetsExternalName(t *testing.T)
 		Body: map[string]any{
 			"envelopeId": envelopeID,
 			"data": []any{map[string]any{
-				"type":           "TEXT",
-				"fieldMeta":      map[string]any{"type": "text", "label": "Company", "required": true},
+				typeKey:          "TEXT",
+				"fieldMeta":      map[string]any{typeKey: "text", "label": "Company", "required": true},
 				"recipientId":    float64(1),
 				"envelopeItemId": itemID,
 				"page":           float64(1),
@@ -299,7 +300,7 @@ func TestCreateWithoutMetaOrItemOmitsThem(t *testing.T) {
 		Body: map[string]any{
 			"envelopeId": envelopeID,
 			"data": []any{map[string]any{
-				"type":        "SIGNATURE",
+				typeKey:       "SIGNATURE",
 				"recipientId": float64(1),
 				"page":        float64(1),
 				"positionX":   12.345,
@@ -344,10 +345,10 @@ func TestUpdatePostsPlacementAndMetaWithoutRecipient(t *testing.T) {
 		Body: map[string]any{
 			"envelopeId": envelopeID,
 			"data": []any{map[string]any{
-				"id":   float64(fieldID),
-				"type": "TEXT",
+				"id":    float64(fieldID),
+				typeKey: "TEXT",
 				"fieldMeta": map[string]any{
-					"type":        "text",
+					typeKey:       "text",
 					"label":       "Renamed",
 					"placeholder": "",
 					"required":    false,

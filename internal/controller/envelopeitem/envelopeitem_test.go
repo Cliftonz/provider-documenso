@@ -33,6 +33,7 @@ const (
 	itemID       = "envelope_item_qxxcxvhpqsfvdtqo"
 	envelopeJSON = `{"deletedAt":null,"envelopeItems":[{"id":"envelope_item_other"},` +
 		`{"id":"envelope_item_qxxcxvhpqsfvdtqo","title":"nda","envelopeId":"envelope_ctyebzxbbibooztr","order":2,"documentDataId":"cmwqo3rfd0009pz2s"}]}`
+	itemTitle = "nda"
 )
 
 var pdf = []byte("%PDF-1.1\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
@@ -131,7 +132,7 @@ func pdfSecret() *corev1.Secret {
 
 func newItem(externalName string, title *string, order *int) *v1alpha1.EnvelopeItem {
 	cr := &v1alpha1.EnvelopeItem{
-		ObjectMeta: metav1.ObjectMeta{Name: "nda", Namespace: "team-a"},
+		ObjectMeta: metav1.ObjectMeta{Name: itemTitle, Namespace: "team-a"},
 		Spec: v1alpha1.EnvelopeItemSpec{ForProvider: v1alpha1.EnvelopeItemParameters{
 			EnvelopeID:    envelopeID,
 			FileSecretRef: xpv2.LocalSecretKeySelector{LocalSecretReference: xpv2.LocalSecretReference{Name: "nda-pdf"}, Key: "nda.pdf"},
@@ -210,10 +211,10 @@ func TestObserveExistingItemLateInitializesOnlyTitle(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("observation = %+v, want %+v", got, want)
 	}
-	if fp := cr.Spec.ForProvider; !reflect.DeepEqual(fp.Title, ptr("nda")) || fp.Order != nil {
+	if fp := cr.Spec.ForProvider; !reflect.DeepEqual(fp.Title, ptr(itemTitle)) || fp.Order != nil {
 		t.Errorf("title, order = %v, %v, want nda, nil", fp.Title, fp.Order)
 	}
-	wantAt := v1alpha1.EnvelopeItemObservation{ID: itemID, EnvelopeID: envelopeID, Title: "nda", Order: 2, DocumentDataID: "cmwqo3rfd0009pz2s"}
+	wantAt := v1alpha1.EnvelopeItemObservation{ID: itemID, EnvelopeID: envelopeID, Title: itemTitle, Order: 2, DocumentDataID: "cmwqo3rfd0009pz2s"}
 	if cr.Status.AtProvider != wantAt {
 		t.Errorf("atProvider = %+v, want %+v", cr.Status.AtProvider, wantAt)
 	}
@@ -228,10 +229,10 @@ func TestObserveUpToDateComparesTitleAndOrder(t *testing.T) {
 		order *int
 		want  bool
 	}{
-		"Matching":                {title: "nda", order: ptr(2), want: true},
+		"Matching":                {title: itemTitle, order: ptr(2), want: true},
 		"TitleDiffers":            {title: "Renamed", order: ptr(2), want: false},
-		"OrderDiffers":            {title: "nda", order: ptr(1), want: false},
-		"OrderUnsetIgnoresRemote": {title: "nda", order: nil, want: true},
+		"OrderDiffers":            {title: itemTitle, order: ptr(1), want: false},
+		"OrderUnsetIgnoresRemote": {title: itemTitle, order: nil, want: true},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

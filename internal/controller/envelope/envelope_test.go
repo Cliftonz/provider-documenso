@@ -25,10 +25,13 @@ import (
 )
 
 const (
-	envelopeID  = "envelope_ctyebzxbbibooztr"
-	folderID    = "fld_templates"
-	ndaJSON     = `{"internalVersion":2,"type":"TEMPLATE","status":"DRAFT","source":"TEMPLATE","visibility":"MANAGER_AND_ABOVE","templateType":"PRIVATE","id":"envelope_ctyebzxbbibooztr","secondaryId":"template_2","externalId":"nda-v1","createdAt":"2026-11-21T17:14:11.742Z","updatedAt":"2026-11-21T17:14:11.742Z","completedAt":null,"deletedAt":null,"title":"Full NDA","authOptions":{"globalAccessAuth":["ACCOUNT"],"globalActionAuth":[]},"formValues":null,"publicTitle":"","publicDescription":"","userId":3,"teamId":3,"folderId":"fld_templates","templateId":null,"documentMeta":{"signingOrder":"SEQUENTIAL","distributionMethod":"NONE","id":"cmwqo3rfd0007pz2sr8xox0ew","subject":"Please sign","message":"Thanks","timezone":"Europe/Berlin","dateFormat":"dd/MM/yyyy","redirectUrl":"https://example.com/done","typedSignatureEnabled":false,"uploadSignatureEnabled":true,"drawSignatureEnabled":true,"allowDictateNextSigner":true,"language":"de","emailSettings":{"recipientSigningRequest":false,"recipientRemoved":true,"recipientSigned":true,"documentPending":true,"documentCompleted":true,"documentDeleted":true,"ownerDocumentCompleted":true,"ownerRecipientExpired":true,"ownerDocumentCreated":false},"emailId":null,"emailReplyTo":"legal@example.com","envelopeExpirationPeriod":{"unit":"month","amount":3}},"recipients":[],"fields":[],"contents":[],"envelopeItems":[],"directLink":null,"team":{"id":3,"url":"personal_yahlczcymbxfldlr"},"user":{"id":3,"name":"documenso-e2e","email":"admin@documenso-e2e.local"}}`
-	updatedJSON = `{"internalVersion":2,"type":"TEMPLATE","status":"DRAFT","source":"TEMPLATE","visibility":"MANAGER_AND_ABOVE","templateType":"ORGANISATION","id":"envelope_ctyebzxbbibooztr","secondaryId":"template_2","externalId":"nda-v1","createdAt":"2026-11-21T17:14:11.742Z","updatedAt":"2026-11-21T17:14:12.889Z","completedAt":null,"deletedAt":null,"title":"Renamed NDA","authOptions":{"globalAccessAuth":[],"globalActionAuth":[]},"formValues":null,"publicTitle":"","publicDescription":"","userId":3,"teamId":3,"folderId":null}`
+	envelopeID   = "envelope_ctyebzxbbibooztr"
+	folderID     = "fld_templates"
+	ndaJSON      = `{"internalVersion":2,"type":"TEMPLATE","status":"DRAFT","source":"TEMPLATE","visibility":"MANAGER_AND_ABOVE","templateType":"PRIVATE","id":"envelope_ctyebzxbbibooztr","secondaryId":"template_2","externalId":"nda-v1","createdAt":"2026-11-21T17:14:11.742Z","updatedAt":"2026-11-21T17:14:11.742Z","completedAt":null,"deletedAt":null,"title":"Full NDA","authOptions":{"globalAccessAuth":["ACCOUNT"],"globalActionAuth":[]},"formValues":null,"publicTitle":"","publicDescription":"","userId":3,"teamId":3,"folderId":"fld_templates","templateId":null,"documentMeta":{"signingOrder":"SEQUENTIAL","distributionMethod":"NONE","id":"cmwqo3rfd0007pz2sr8xox0ew","subject":"Please sign","message":"Thanks","timezone":"Europe/Berlin","dateFormat":"dd/MM/yyyy","redirectUrl":"https://example.com/done","typedSignatureEnabled":false,"uploadSignatureEnabled":true,"drawSignatureEnabled":true,"allowDictateNextSigner":true,"language":"de","emailSettings":{"recipientSigningRequest":false,"recipientRemoved":true,"recipientSigned":true,"documentPending":true,"documentCompleted":true,"documentDeleted":true,"ownerDocumentCompleted":true,"ownerRecipientExpired":true,"ownerDocumentCreated":false},"emailId":null,"emailReplyTo":"legal@example.com","envelopeExpirationPeriod":{"unit":"month","amount":3}},"recipients":[],"fields":[],"contents":[],"envelopeItems":[],"directLink":null,"team":{"id":3,"url":"personal_yahlczcymbxfldlr"},"user":{"id":3,"name":"documenso-e2e","email":"admin@documenso-e2e.local"}}`
+	updatedJSON  = `{"internalVersion":2,"type":"TEMPLATE","status":"DRAFT","source":"TEMPLATE","visibility":"MANAGER_AND_ABOVE","templateType":"ORGANISATION","id":"envelope_ctyebzxbbibooztr","secondaryId":"template_2","externalId":"nda-v1","createdAt":"2026-11-21T17:14:11.742Z","updatedAt":"2026-11-21T17:14:12.889Z","completedAt":null,"deletedAt":null,"title":"Renamed NDA","authOptions":{"globalAccessAuth":[],"globalActionAuth":[]},"formValues":null,"publicTitle":"","publicDescription":"","userId":3,"teamId":3,"folderId":null}`
+	fullNDATitle = "Full NDA"
+	ndaTitle     = "NDA"
+	titleKey     = "title"
 )
 
 type request struct {
@@ -121,7 +124,7 @@ func assertReceived(t *testing.T, api *fakeAPI, want ...request) {
 
 func ndaSpec() v1alpha1.EnvelopeParameters {
 	return v1alpha1.EnvelopeParameters{
-		Title:            "Full NDA",
+		Title:            fullNDATitle,
 		ExternalID:       ptr("nda-v1"),
 		Visibility:       ptr("MANAGER_AND_ABOVE"),
 		GlobalAccessAuth: []string{"ACCOUNT"},
@@ -158,7 +161,7 @@ func ndaSpec() v1alpha1.EnvelopeParameters {
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 	api := &fakeAPI{}
-	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: "NDA"}))
+	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +173,7 @@ func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 
 func TestObserveNotFoundDoesNotExist(t *testing.T) {
 	api := &fakeAPI{status: http.StatusNotFound, responses: []string{`{"message":"Envelope could not be found"}`}}
-	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA"}))
+	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +186,7 @@ func TestObserveNotFoundDoesNotExist(t *testing.T) {
 func TestObserveDeletedEnvelopeDoesNotExist(t *testing.T) {
 	deleted := strings.Replace(ndaJSON, `"deletedAt":null`, `"deletedAt":"2026-11-21T18:00:00.000Z"`, 1)
 	api := &fakeAPI{status: http.StatusOK, responses: []string{deleted}}
-	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA"}))
+	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +197,7 @@ func TestObserveDeletedEnvelopeDoesNotExist(t *testing.T) {
 
 func TestObserveServerErrorIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusInternalServerError, responses: []string{`{"message":"boom"}`}}
-	_, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA"}))
+	_, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
@@ -202,7 +205,7 @@ func TestObserveServerErrorIsAnError(t *testing.T) {
 
 func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{ndaJSON}}
-	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "Full NDA"})
+	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: fullNDATitle})
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
 		t.Fatal(err)
@@ -225,7 +228,7 @@ func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 		Visibility:   "MANAGER_AND_ABOVE",
 		TemplateType: "PRIVATE",
 		ExternalID:   ptr("nda-v1"),
-		Title:        "Full NDA",
+		Title:        fullNDATitle,
 		FolderID:     ptr(folderID),
 		UserID:       3,
 		TeamID:       3,
@@ -338,7 +341,7 @@ func TestCreatePostsTemplatePayloadWithoutFilesAndSetsExternalName(t *testing.T)
 		Path:   "/api/v2/envelope/create",
 		Parts:  []string{"payload"},
 		Body: map[string]any{
-			"title":            "Full NDA",
+			titleKey:           fullNDATitle,
 			"type":             "TEMPLATE",
 			"externalId":       "nda-v1",
 			"visibility":       "MANAGER_AND_ABOVE",
@@ -380,20 +383,20 @@ var emailSettingsJSON = map[string]any{
 
 func TestCreateMinimalTemplateSendsOnlyTitleAndType(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{`{"id":"` + envelopeID + `"}`}}
-	if _, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: "NDA"})); err != nil {
+	if _, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
 		t.Fatal(err)
 	}
 	assertReceived(t, api, request{
 		Method: http.MethodPost,
 		Path:   "/api/v2/envelope/create",
 		Parts:  []string{"payload"},
-		Body:   map[string]any{"title": "NDA", "type": "TEMPLATE"},
+		Body:   map[string]any{titleKey: ndaTitle, "type": "TEMPLATE"},
 	})
 }
 
 func TestCreateRejectedIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusUnauthorized, responses: []string{`{"message":"You do not have permission to set the action auth"}`}}
-	_, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: "NDA"}))
+	_, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err == nil || !strings.Contains(err.Error(), "401") {
 		t.Errorf("error = %v, want an error reporting HTTP 401", err)
 	}
@@ -414,7 +417,7 @@ func TestUpdatePostsManagedFieldsAndRefreshesObservation(t *testing.T) {
 		Body: map[string]any{
 			"envelopeId": envelopeID,
 			"data": map[string]any{
-				"title":            "Full NDA",
+				titleKey:           fullNDATitle,
 				"externalId":       "nda-v1",
 				"visibility":       "MANAGER_AND_ABOVE",
 				"globalAccessAuth": []any{"ACCOUNT"},
@@ -451,7 +454,7 @@ func TestUpdatePostsManagedFieldsAndRefreshesObservation(t *testing.T) {
 
 func TestUpdateWithoutFolderMovesTemplateToRoot(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
-	if _, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA"})); err != nil {
+	if _, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
 		t.Fatal(err)
 	}
 	assertReceived(t, api, request{
@@ -459,14 +462,14 @@ func TestUpdateWithoutFolderMovesTemplateToRoot(t *testing.T) {
 		Path:   "/api/v2/envelope/update",
 		Body: map[string]any{
 			"envelopeId": envelopeID,
-			"data":       map[string]any{"title": "NDA", "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
+			"data":       map[string]any{titleKey: ndaTitle, "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
 		},
 	})
 }
 
 func TestUpdateWithEmptyAuthListsClearsThem(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
-	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA", GlobalAccessAuth: []string{}, GlobalActionAuth: []string{}})
+	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, GlobalAccessAuth: []string{}, GlobalActionAuth: []string{}})
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -475,14 +478,14 @@ func TestUpdateWithEmptyAuthListsClearsThem(t *testing.T) {
 		Path:   "/api/v2/envelope/update",
 		Body: map[string]any{
 			"envelopeId": envelopeID,
-			"data":       map[string]any{"title": "NDA", "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
+			"data":       map[string]any{titleKey: ndaTitle, "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
 		},
 	})
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusBadRequest, responses: []string{`{"message":"invalid"}`}}
-	_, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA"}))
+	_, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
 	}
@@ -490,7 +493,7 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 
 func TestDeletePostsEnvelopeID(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{`{"success":true}`}}
-	if _, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA"})); err != nil {
+	if _, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
 		t.Fatal(err)
 	}
 	assertReceived(t, api, request{Method: http.MethodPost, Path: "/api/v2/envelope/delete", Body: map[string]any{"envelopeId": envelopeID}})
@@ -498,14 +501,14 @@ func TestDeletePostsEnvelopeID(t *testing.T) {
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
 	api := &fakeAPI{status: http.StatusNotFound, responses: []string{`{"message":"Envelope not found"}`}}
-	if _, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA"})); err != nil {
+	if _, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusInternalServerError, responses: []string{`{"message":"boom"}`}}
-	_, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: "NDA"}))
+	_, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}

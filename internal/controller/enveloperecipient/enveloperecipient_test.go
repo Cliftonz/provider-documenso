@@ -30,6 +30,10 @@ const (
 	updatedJSON   = `{"data":[{"envelopeId":"envelope_yonvvlkxmofouary","role":"APPROVER","readStatus":"NOT_OPENED","signingStatus":"NOT_SIGNED","sendStatus":"NOT_SENT","id":3,"email":"signer@example.com","name":"Renamed","token":"1qSNgWP8Ku4uU8CxEXsbM","documentDeletedAt":null,"expired":null,"expiresAt":null,"expirationNotifiedAt":null,"signedAt":null,"authOptions":{"accessAuth":[],"actionAuth":[]},"signingOrder":5,"rejectionReason":null,"documentId":null,"templateId":2}]}`
 	notFoundJSON  = `{"message":"Recipient not found","code":"INTERNAL_SERVER_ERROR","data":{"code":"NOT_FOUND","httpStatus":404}}`
 	serverErrJSON = `{"message":"boom"}`
+	signerEmail   = "signer@example.com"
+	signerName    = "Signer"
+	approverRole  = "APPROVER"
+	accountAuth   = "ACCOUNT"
 )
 
 type request struct {
@@ -98,16 +102,16 @@ func assertReceived(t *testing.T, api *fakeAPI, want ...request) {
 func signerSpec() v1alpha1.EnvelopeRecipientParameters {
 	return v1alpha1.EnvelopeRecipientParameters{
 		EnvelopeID:   envelopeID,
-		Email:        "signer@example.com",
-		Name:         "Signer",
-		Role:         "APPROVER",
+		Email:        signerEmail,
+		Name:         signerName,
+		Role:         approverRole,
 		SigningOrder: ptr(5),
-		AccessAuth:   []string{"ACCOUNT"},
+		AccessAuth:   []string{accountAuth},
 	}
 }
 
 func minimalSpec() v1alpha1.EnvelopeRecipientParameters {
-	return v1alpha1.EnvelopeRecipientParameters{EnvelopeID: envelopeID, Email: "signer@example.com", Name: "Signer", Role: "APPROVER"}
+	return v1alpha1.EnvelopeRecipientParameters{EnvelopeID: envelopeID, Email: signerEmail, Name: signerName, Role: approverRole}
 }
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
@@ -176,11 +180,11 @@ func TestObserveExistingRecipientLateInitializesOrderAndAuth(t *testing.T) {
 	wantAt := v1alpha1.EnvelopeRecipientObservation{
 		ID:            recipientID,
 		EnvelopeID:    envelopeID,
-		Email:         "signer@example.com",
-		Name:          "Signer",
-		Role:          "APPROVER",
+		Email:         signerEmail,
+		Name:          signerName,
+		Role:          approverRole,
 		SigningOrder:  ptr(5),
-		AccessAuth:    []string{"ACCOUNT"},
+		AccessAuth:    []string{accountAuth},
 		ActionAuth:    []string{},
 		ReadStatus:    "NOT_OPENED",
 		SigningStatus: "NOT_SIGNED",
@@ -273,11 +277,11 @@ func TestCreatePostsOneRecipientAndSetsExternalName(t *testing.T) {
 		Body: map[string]any{
 			"envelopeId": envelopeID,
 			"data": []any{map[string]any{
-				"email":        "signer@example.com",
-				"name":         "Signer",
-				"role":         "APPROVER",
+				"email":        signerEmail,
+				"name":         signerName,
+				"role":         approverRole,
 				"signingOrder": float64(5),
-				"accessAuth":   []any{"ACCOUNT"},
+				"accessAuth":   []any{accountAuth},
 				"actionAuth":   []any{"PASSWORD"},
 			}},
 		},
@@ -296,7 +300,7 @@ func TestCreatePlaceholderSendsEmptyEmail(t *testing.T) {
 		Path:   "/api/v2/envelope/recipient/create-many",
 		Body: map[string]any{
 			"envelopeId": envelopeID,
-			"data":       []any{map[string]any{"email": "", "name": "Signer", "role": "APPROVER"}},
+			"data":       []any{map[string]any{"email": "", "name": signerName, "role": approverRole}},
 		},
 	})
 }
@@ -324,9 +328,9 @@ func TestUpdatePostsEveryMutableFieldWithEmptyAuthLists(t *testing.T) {
 			"envelopeId": envelopeID,
 			"data": []any{map[string]any{
 				"id":           float64(recipientID),
-				"email":        "signer@example.com",
+				"email":        signerEmail,
 				"name":         "Renamed",
-				"role":         "APPROVER",
+				"role":         approverRole,
 				"signingOrder": float64(5),
 				"accessAuth":   []any{},
 				"actionAuth":   []any{},
@@ -338,7 +342,7 @@ func TestUpdatePostsEveryMutableFieldWithEmptyAuthLists(t *testing.T) {
 func TestUpdatePostsSetAuthLists(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
 	fp := minimalSpec()
-	fp.AccessAuth = []string{"ACCOUNT"}
+	fp.AccessAuth = []string{accountAuth}
 	fp.ActionAuth = []string{"PASSKEY"}
 	if _, err := connectTo(t, api).Update(t.Context(), observed(fp)); err != nil {
 		t.Fatal(err)
@@ -350,10 +354,10 @@ func TestUpdatePostsSetAuthLists(t *testing.T) {
 			"envelopeId": envelopeID,
 			"data": []any{map[string]any{
 				"id":         float64(recipientID),
-				"email":      "signer@example.com",
-				"name":       "Signer",
-				"role":       "APPROVER",
-				"accessAuth": []any{"ACCOUNT"},
+				"email":      signerEmail,
+				"name":       signerName,
+				"role":       approverRole,
+				"accessAuth": []any{accountAuth},
 				"actionAuth": []any{"PASSKEY"},
 			}},
 		},

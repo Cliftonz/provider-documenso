@@ -68,9 +68,13 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeItem) (mana
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        *fp.Title == o.Title && (fp.Order == nil || *fp.Order == o.Order),
+		ResourceUpToDate:        upToDate(fp, o),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
+}
+
+func upToDate(fp *v1alpha1.EnvelopeItemParameters, o v1alpha1.EnvelopeItemObservation) bool {
+	return *fp.Title == o.Title && (fp.Order == nil || *fp.Order == o.Order)
 }
 
 func (e *external) Create(ctx context.Context, cr *v1alpha1.EnvelopeItem) (managed.ExternalCreation, error) {
