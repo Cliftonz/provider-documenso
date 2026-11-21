@@ -2,10 +2,10 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-apiVersion: folder.documenso.m.clifton.quest/v1alpha1
-kind: Folder
+apiVersion: envelope.documenso.m.clifton.quest/v1alpha1
+kind: Envelope
 metadata:
-  name: example-envelopeattachment-folder
+  name: example-envelopeattachment-envelope
   namespace: default
   annotations:
     meta.upbound.io/example-id: envelopeattachment/v1alpha1/envelopeattachment
@@ -15,24 +15,7 @@ spec:
     kind: ProviderConfig
     name: default
   forProvider:
-    name: example-envelopeattachment-folder
-    type: TEMPLATE
----
-apiVersion: envelope.documenso.m.clifton.quest/v1alpha1
-kind: Envelope
-metadata:
-  name: example-envelopeattachment-envelope
-  namespace: default
-  annotations:
-    meta.upbound.io/example-id: envelopeattachment/v1alpha1/envelopeattachment
-spec:
-  providerConfigRef:
-    kind: ProviderConfig
-    name: default
-  forProvider:
     title: example-envelopeattachment-envelope
-    folderIdRef:
-      name: example-envelopeattachment-folder
 ---
 apiVersion: envelopeattachment.documenso.m.clifton.quest/v1alpha1
 kind: EnvelopeAttachment

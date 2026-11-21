@@ -61,9 +61,6 @@ spec:
                     description: EnvelopeID is the id of the envelope the attachment
                       belongs to.
                     type: string
-                    x-kubernetes-validations:
-                    - message: envelopeId is immutable
-                      rule: self == oldSelf
                   envelopeIdRef:
                     description: A NamespacedReference to a named object.
                     properties:
@@ -158,6 +155,9 @@ spec:
                 - message: one of envelopeId, envelopeIdRef or envelopeIdSelector
                     is required
                   rule: has(self.envelopeId) || has(self.envelopeIdRef) || has(self.envelopeIdSelector)
+                - message: envelopeId is immutable
+                  rule: '!has(oldSelf.envelopeId) || (has(self.envelopeId) && self.envelopeId
+                    == oldSelf.envelopeId)'
               managementPolicies:
                 default:
                 - '*'

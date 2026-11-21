@@ -60,7 +60,9 @@ func connectTo(t *testing.T, api *fakeAPI) *external {
 		api.received = append(api.received, request{Method: r.Method, Path: r.URL.Path, Query: r.URL.RawQuery, Body: body})
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(api.status)
-		_, _ = io.WriteString(w, api.responses[len(api.received)-1])
+		if _, err := io.WriteString(w, api.responses[len(api.received)-1]); err != nil {
+			t.Error(err)
+		}
 	}))
 	t.Cleanup(srv.Close)
 	c, err := documenso.NewClientWithResponses(srv.URL + "/api/v2")
@@ -113,6 +115,17 @@ func TestObserveNotInListDoesNotExist(t *testing.T) {
 		t.Errorf("observation = %+v, want resource not to exist", got)
 	}
 	assertReceived(t, api, request{Method: http.MethodGet, Path: "/api/v2/envelope/attachment", Query: listQuery})
+}
+
+func TestObserveListNotFoundDoesNotExist(t *testing.T) {
+	api := &fakeAPI{status: http.StatusNotFound, responses: []string{`{"message":"Envelope not found"}`}}
+	got, err := connectTo(t, api).Observe(t.Context(), newAttachment(attachmentID, params()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, managed.ExternalObservation{}) {
+		t.Errorf("observation = %+v, want resource not to exist", got)
+	}
 }
 
 func TestObserveListServerErrorIsAnError(t *testing.T) {

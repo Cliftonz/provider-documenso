@@ -32,6 +32,9 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeAttachment)
 	if err != nil {
 		return managed.ExternalObservation{}, err
 	}
+	if kit.NotFound(resp) {
+		return managed.ExternalObservation{}, nil
+	}
 	if err := kit.CheckStatus(fmt.Sprintf("list attachments of envelope %q", fp.EnvelopeID), resp); err != nil {
 		return managed.ExternalObservation{}, err
 	}

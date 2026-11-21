@@ -70,6 +70,25 @@ func TestEnvelopeAttachmentValidation(t *testing.T) {
 		}
 	})
 
+	t.Run("envelopeId cannot be removed once set", func(t *testing.T) {
+		a := attachment("removed-envelope", v1alpha1.EnvelopeAttachmentParameters{EnvelopeID: ndaEnvelopeID, EnvelopeIDRef: &xpv2.NamespacedReference{Name: "nda"}, Label: "Terms", URL: "https://example.com/terms"})
+		if err := kube.Create(t.Context(), a); err != nil {
+			t.Fatal(err)
+		}
+		a.Spec.ForProvider.EnvelopeID = ""
+		err := kube.Update(t.Context(), a)
+		if err == nil || !strings.Contains(err.Error(), "envelopeId is immutable") {
+			t.Errorf("update error = %v, want envelopeId is immutable", err)
+		}
+	})
+
+	t.Run("url must be a uri", func(t *testing.T) {
+		err := kube.Create(t.Context(), attachment("bad-url", v1alpha1.EnvelopeAttachmentParameters{EnvelopeID: ndaEnvelopeID, Label: "Terms", URL: "not a url"}))
+		if err == nil || !strings.Contains(err.Error(), "spec.forProvider.url") {
+			t.Errorf("create error = %v, want url rejected", err)
+		}
+	})
+
 	t.Run("an envelope must be given", func(t *testing.T) {
 		err := kube.Create(t.Context(), attachment("no-envelope", v1alpha1.EnvelopeAttachmentParameters{Label: "Terms", URL: "https://example.com/terms"}))
 		if err == nil || !strings.Contains(err.Error(), "one of envelopeId, envelopeIdRef or envelopeIdSelector is required") {
@@ -95,13 +114,6 @@ func TestEnvelopeAttachmentValidation(t *testing.T) {
 		err := kube.Create(t.Context(), attachment("empty-label", v1alpha1.EnvelopeAttachmentParameters{EnvelopeID: ndaEnvelopeID, URL: "https://example.com/terms"}))
 		if err == nil || !strings.Contains(err.Error(), "spec.forProvider.label: Invalid value") {
 			t.Errorf("create error = %v, want label too short", err)
-		}
-	})
-
-	t.Run("a fully specified attachment is accepted", func(t *testing.T) {
-		a := attachment("valid", v1alpha1.EnvelopeAttachmentParameters{EnvelopeID: ndaEnvelopeID, Label: "Terms", URL: "https://example.com/terms"})
-		if err := kube.Create(t.Context(), a); err != nil {
-			t.Errorf("create error = %v, want none", err)
 		}
 	})
 }

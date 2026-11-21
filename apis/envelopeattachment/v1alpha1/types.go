@@ -11,10 +11,10 @@ import (
 )
 
 // +kubebuilder:validation:XValidation:rule="has(self.envelopeId) || has(self.envelopeIdRef) || has(self.envelopeIdSelector)",message="one of envelopeId, envelopeIdRef or envelopeIdSelector is required"
+// +kubebuilder:validation:XValidation:rule="!has(oldSelf.envelopeId) || (has(self.envelopeId) && self.envelopeId == oldSelf.envelopeId)",message="envelopeId is immutable"
 type EnvelopeAttachmentParameters struct {
 	// EnvelopeID is the id of the envelope the attachment belongs to.
 	// +crossplane:generate:reference:type=github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1.Envelope
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="envelopeId is immutable"
 	// +optional
 	EnvelopeID string `json:"envelopeId,omitempty"`
 
