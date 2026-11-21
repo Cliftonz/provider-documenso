@@ -9,8 +9,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
-	"path"
 	"strconv"
 	"strings"
 
@@ -28,12 +26,22 @@ type external struct {
 	client *documenso.ClientWithResponses
 }
 
-type field struct {
+type wireField struct {
 	v1alpha1.EnvelopeFieldObservation
 	PositionX float64 `json:"positionX,string"`
 	PositionY float64 `json:"positionY,string"`
 	Width     float64 `json:"width,string"`
 	Height    float64 `json:"height,string"`
+}
+
+type placement struct {
+	EnvelopeItemID string              `json:"envelopeItemId,omitempty"`
+	Page           int                 `json:"page"`
+	PositionX      float64             `json:"positionX"`
+	PositionY      float64             `json:"positionY"`
+	Width          float64             `json:"width"`
+	Height         float64             `json:"height"`
+	FieldMeta      *v1alpha1.FieldMeta `json:"fieldMeta,omitempty"`
 }
 
 func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (managed.ExternalObservation, error) {
@@ -45,7 +53,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	if err != nil {
 		return managed.ExternalObservation{}, err
 	}
-	resp, err := e.client.EnvelopeFieldGetWithResponse(ctx, 0, withExactFieldIDPath(numericID))
+	resp, err := e.client.EnvelopeFieldGetWithResponse(ctx, 0, kit.ExactIDPath(numericID))
 	if err != nil {
 		return managed.ExternalObservation{}, err
 	}
@@ -55,71 +63,48 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	if err := kit.CheckStatus(fmt.Sprintf("get envelope field %s", id), resp); err != nil {
 		return managed.ExternalObservation{}, err
 	}
-	var f field
+	var f wireField
 	if err := json.Unmarshal(resp.Body, &f); err != nil {
 		return managed.ExternalObservation{}, err
 	}
 	o := f.EnvelopeFieldObservation
 	o.PositionX, o.PositionY, o.Width, o.Height = f.PositionX, f.PositionY, f.Width, f.Height
-	remote := v1alpha1.EnvelopeFieldParameters{
-		EnvelopeItemID: o.EnvelopeItemID,
-		Page:           o.Page,
-		PositionX:      o.PositionX,
-		PositionY:      o.PositionY,
-		Width:          o.Width,
-		Height:         o.Height,
-		FieldMeta:      o.FieldMeta,
-	}
+	remote := kit.MustConvert[placement](o)
 	fp := &cr.Spec.ForProvider
-	lateInitialized := kit.LateInitialize(fp, remote)
+	lateInitialized := kit.LateInitialize(fp, kit.MustConvert[v1alpha1.EnvelopeFieldParameters](remote))
 	cr.Status.AtProvider = o
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        kit.SameJSON(placement(*fp), remote),
+		ResourceUpToDate:        kit.SameJSON(kit.MustConvert[placement](*fp), remote),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
 }
 
-func withExactFieldIDPath(id int) documenso.RequestEditorFn {
-	return func(_ context.Context, req *http.Request) error {
-		req.URL.Path = path.Join(path.Dir(req.URL.Path), strconv.Itoa(id))
-		return nil
-	}
-}
-
-func placement(p v1alpha1.EnvelopeFieldParameters) v1alpha1.EnvelopeFieldParameters {
-	return v1alpha1.EnvelopeFieldParameters{
-		EnvelopeItemID: p.EnvelopeItemID,
-		Page:           p.Page,
-		PositionX:      p.PositionX,
-		PositionY:      p.PositionY,
-		Width:          p.Width,
-		Height:         p.Height,
-		FieldMeta:      p.FieldMeta,
-	}
-}
-
-type typedMeta struct {
+type apiFieldMeta struct {
 	Type string `json:"type"`
 	*v1alpha1.FieldMeta
 }
 
-type fieldItem struct {
-	ID             int        `json:"id,omitempty"`
-	Type           string     `json:"type"`
-	FieldMeta      *typedMeta `json:"fieldMeta,omitempty"`
-	RecipientID    int        `json:"recipientId,omitempty"`
-	EnvelopeItemID string     `json:"envelopeItemId,omitempty"`
-	Page           int        `json:"page"`
-	PositionX      float64    `json:"positionX"`
-	PositionY      float64    `json:"positionY"`
-	Width          float64    `json:"width"`
-	Height         float64    `json:"height"`
+func metaType(fieldType string) string {
+	return strings.ToLower(fieldType)
 }
 
-func itemOf(p v1alpha1.EnvelopeFieldParameters) fieldItem {
-	item := fieldItem{
+type fieldPayload struct {
+	ID             int           `json:"id,omitempty"`
+	Type           string        `json:"type"`
+	FieldMeta      *apiFieldMeta `json:"fieldMeta,omitempty"`
+	RecipientID    int           `json:"recipientId,omitempty"`
+	EnvelopeItemID string        `json:"envelopeItemId,omitempty"`
+	Page           int           `json:"page"`
+	PositionX      float64       `json:"positionX"`
+	PositionY      float64       `json:"positionY"`
+	Width          float64       `json:"width"`
+	Height         float64       `json:"height"`
+}
+
+func payloadOf(p v1alpha1.EnvelopeFieldParameters) fieldPayload {
+	payload := fieldPayload{
 		Type:           p.Type,
 		EnvelopeItemID: p.EnvelopeItemID,
 		Page:           p.Page,
@@ -128,17 +113,17 @@ func itemOf(p v1alpha1.EnvelopeFieldParameters) fieldItem {
 		Width:          p.Width,
 		Height:         p.Height,
 	}
-	if p.FieldMeta != nil && p.Type != "FREE_SIGNATURE" {
-		item.FieldMeta = &typedMeta{Type: strings.ToLower(p.Type), FieldMeta: p.FieldMeta}
+	if p.FieldMeta != nil {
+		payload.FieldMeta = &apiFieldMeta{Type: metaType(p.Type), FieldMeta: p.FieldMeta}
 	}
-	return item
+	return payload
 }
 
-func body(envelopeID string, item fieldItem) *bytes.Reader {
+func body(envelopeID string, payload fieldPayload) *bytes.Reader {
 	return bytes.NewReader(kit.MustJSON(struct {
-		EnvelopeID string      `json:"envelopeId"`
-		Data       []fieldItem `json:"data"`
-	}{envelopeID, []fieldItem{item}}))
+		EnvelopeID string         `json:"envelopeId"`
+		Data       []fieldPayload `json:"data"`
+	}{envelopeID, []fieldPayload{payload}}))
 }
 
 func (e *external) Create(ctx context.Context, cr *v1alpha1.EnvelopeField) (managed.ExternalCreation, error) {
@@ -147,9 +132,9 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.EnvelopeField) (mana
 	if err != nil {
 		return managed.ExternalCreation{}, err
 	}
-	item := itemOf(fp)
-	item.RecipientID = recipientID
-	resp, err := e.client.EnvelopeFieldCreateManyWithBodyWithResponse(ctx, "application/json", body(fp.EnvelopeID, item))
+	payload := payloadOf(fp)
+	payload.RecipientID = recipientID
+	resp, err := e.client.EnvelopeFieldCreateManyWithBodyWithResponse(ctx, "application/json", body(fp.EnvelopeID, payload))
 	if err != nil {
 		return managed.ExternalCreation{}, err
 	}
@@ -170,9 +155,9 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.EnvelopeField) (mana
 
 func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeField) (managed.ExternalUpdate, error) {
 	id := cr.Status.AtProvider.ID
-	item := itemOf(cr.Spec.ForProvider)
-	item.ID = id
-	resp, err := e.client.EnvelopeFieldUpdateManyWithBodyWithResponse(ctx, "application/json", body(cr.Spec.ForProvider.EnvelopeID, item))
+	payload := payloadOf(cr.Spec.ForProvider)
+	payload.ID = id
+	resp, err := e.client.EnvelopeFieldUpdateManyWithBodyWithResponse(ctx, "application/json", body(cr.Spec.ForProvider.EnvelopeID, payload))
 	if err != nil {
 		return managed.ExternalUpdate{}, err
 	}

@@ -311,18 +311,6 @@ func TestCreateWithoutMetaOrItemOmitsThem(t *testing.T) {
 	})
 }
 
-func TestCreateFreeSignatureSendsNoFieldMeta(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{createdJSON}}
-	fp := minimalSpec()
-	fp.Type = "FREE_SIGNATURE"
-	if _, err := connectTo(t, api).Create(t.Context(), newField("", fp)); err != nil {
-		t.Fatal(err)
-	}
-	if _, sent := api.received[0].Body["data"].([]any)[0].(map[string]any)["fieldMeta"]; sent {
-		t.Errorf("create body = %v, want no fieldMeta", api.received[0].Body)
-	}
-}
-
 func TestCreateNonNumericRecipientIDIsAnError(t *testing.T) {
 	api := &fakeAPI{}
 	fp := minimalSpec()

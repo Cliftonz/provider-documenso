@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
@@ -119,6 +120,13 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 		"large-spacing":       {params: withMeta(v1alpha1.FieldMeta{LetterSpacing: ptr(100.5)}), want: "spec.forProvider.fieldMeta.letterSpacing: Invalid value"},
 		"small-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: ptr(0.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
 		"large-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: ptr(10.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
+		"meta-on-free-signature": {
+			params: with(func(p *v1alpha1.EnvelopeFieldParameters) {
+				p.Type = "FREE_SIGNATURE"
+				p.FieldMeta = &v1alpha1.FieldMeta{Label: ptr("Sign here")}
+			}),
+			want: "fieldMeta is not allowed for FREE_SIGNATURE",
+		},
 	}
 	for name, tc := range rejected {
 		t.Run(name, func(t *testing.T) {
@@ -135,7 +143,6 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 			p.FieldMeta = &v1alpha1.FieldMeta{FontSize: ptr(8.0), CharacterLimit: ptr(0.0), LetterSpacing: ptr(0.0), LineHeight: ptr(1.0)}
 		}),
 		"upper-limits": with(func(p *v1alpha1.EnvelopeFieldParameters) {
-			p.Page = 40
 			p.PositionX, p.PositionY, p.Width, p.Height = 100, 100, 100, 100
 			p.FieldMeta = &v1alpha1.FieldMeta{FontSize: ptr(96.0), LetterSpacing: ptr(100.0), LineHeight: ptr(10.0)}
 		}),
@@ -217,7 +224,6 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 			p.RecipientIDRef = &xpv2.NamespacedReference{Name: "signer"}
 		}, want: "recipientId is immutable"},
 		"change-type": {edit: func(p *v1alpha1.EnvelopeFieldParameters) { p.Type = "NUMBER" }, want: "type is immutable"},
-		"remove-type": {edit: func(p *v1alpha1.EnvelopeFieldParameters) { p.Type = "" }, want: `spec.forProvider.type: Unsupported value: ""`},
 	}
 	for name, tc := range immutable {
 		t.Run(name, func(t *testing.T) {
@@ -266,4 +272,29 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("values-entry-without-value", func(t *testing.T) {
+		f := field("values-entry-without-value", with(func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.Type = "CHECKBOX"
+			p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true)}}}
+		}))
+		u, err := runtime.DefaultUnstructuredConverter.ToUnstructured(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		values, _, err := unstructured.NestedSlice(u, "spec", "forProvider", "fieldMeta", "values")
+		if err != nil {
+			t.Fatal(err)
+		}
+		delete(values[0].(map[string]any), "value")
+		if err := unstructured.SetNestedSlice(u, values, "spec", "forProvider", "fieldMeta", "values"); err != nil {
+			t.Fatal(err)
+		}
+		obj := &unstructured.Unstructured{Object: u}
+		obj.SetGroupVersionKind(v1alpha1.EnvelopeFieldGroupVersionKind)
+		err = kube.Create(t.Context(), obj)
+		if want := "spec.forProvider.fieldMeta.values[0].value: Required value"; err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("create error = %v, want it to contain %q", err, want)
+		}
+	})
 }

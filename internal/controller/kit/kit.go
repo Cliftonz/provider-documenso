@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"path"
+	"strconv"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/controller"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/event"
@@ -149,4 +151,11 @@ func LateInitialize[T any](spec *T, observed T) bool {
 
 func SameJSON(a, b any) bool {
 	return bytes.Equal(MustJSON(a), MustJSON(b))
+}
+
+func ExactIDPath(id int) documenso.RequestEditorFn {
+	return func(_ context.Context, req *http.Request) error {
+		req.URL.Path = path.Join(path.Dir(req.URL.Path), strconv.Itoa(id))
+		return nil
+	}
 }

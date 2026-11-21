@@ -15,6 +15,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="has(self.recipientId) || has(self.recipientIdRef) || has(self.recipientIdSelector)",message="at least one of recipientId, recipientIdRef, recipientIdSelector is required"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.recipientId) || (has(self.recipientId) && self.recipientId == oldSelf.recipientId)",message="recipientId is immutable"
 // +kubebuilder:validation:XValidation:rule="self.type == oldSelf.type",message="type is immutable"
+// +kubebuilder:validation:XValidation:rule="!has(self.fieldMeta) || self.type != 'FREE_SIGNATURE'",message="fieldMeta is not allowed for FREE_SIGNATURE"
 type EnvelopeFieldParameters struct {
 	// EnvelopeID is the id of the template envelope the field belongs to. It cannot be changed once set.
 	// +crossplane:generate:reference:type=github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1.Envelope
@@ -38,7 +39,7 @@ type EnvelopeFieldParameters struct {
 	// +optional
 	RecipientIDSelector *xpv2.NamespacedSelector `json:"recipientIdSelector,omitempty"`
 
-	// EnvelopeItemID is the PDF the field is placed on. It is late-initialized from the remote field when omitted.
+	// EnvelopeItemID is the id of the item (PDF) the field is placed on. It is late-initialized from the remote field when omitted.
 	// +crossplane:generate:reference:type=github.com/Cliftonz/provider-documenso/apis/envelopeitem/v1alpha1.EnvelopeItem
 	// +optional
 	EnvelopeItemID string `json:"envelopeItemId,omitempty"`
@@ -56,19 +57,22 @@ type EnvelopeFieldParameters struct {
 	// +kubebuilder:validation:Minimum=1
 	Page int `json:"page"`
 
-	// PositionX, PositionY, Width and Height are percentages of the page.
+	// PositionX is a percentage of the page width.
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=100
 	PositionX float64 `json:"positionX"`
 
+	// PositionY is a percentage of the page height.
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=100
 	PositionY float64 `json:"positionY"`
 
+	// Width is a percentage of the page width.
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=100
 	Width float64 `json:"width"`
 
+	// Height is a percentage of the page height.
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=100
 	Height float64 `json:"height"`
@@ -171,19 +175,17 @@ type FieldMetaValue struct {
 }
 
 type EnvelopeFieldObservation struct {
-	ID             int        `json:"id,omitempty"`
+	ID             int        `json:"id"`
 	EnvelopeID     string     `json:"envelopeId,omitempty"`
 	EnvelopeItemID string     `json:"envelopeItemId,omitempty"`
-	RecipientID    int        `json:"recipientId,omitempty"`
+	RecipientID    int        `json:"recipientId"`
 	Type           string     `json:"type,omitempty"`
 	SecondaryID    string     `json:"secondaryId,omitempty"`
-	Page           int        `json:"page,omitempty"`
-	PositionX      float64    `json:"positionX,omitempty"`
-	PositionY      float64    `json:"positionY,omitempty"`
-	Width          float64    `json:"width,omitempty"`
-	Height         float64    `json:"height,omitempty"`
-	CustomText     string     `json:"customText,omitempty"`
-	Inserted       bool       `json:"inserted,omitempty"`
+	Page           int        `json:"page"`
+	PositionX      float64    `json:"positionX"`
+	PositionY      float64    `json:"positionY"`
+	Width          float64    `json:"width"`
+	Height         float64    `json:"height"`
 	FieldMeta      *FieldMeta `json:"fieldMeta,omitempty"`
 }
 

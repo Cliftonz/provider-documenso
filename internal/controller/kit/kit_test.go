@@ -252,3 +252,13 @@ func TestSameJSONComparesEncodings(t *testing.T) {
 		})
 	}
 }
+
+func TestExactIDPathReplacesTheGeneratedIDSegment(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "http://documenso.test/api/v2/envelope/field/1.6777216e+07", nil)
+	if err := ExactIDPath(16777217)(t.Context(), req); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := req.URL.Path, "/api/v2/envelope/field/16777217"; got != want {
+		t.Errorf("path = %q, want %q", got, want)
+	}
+}

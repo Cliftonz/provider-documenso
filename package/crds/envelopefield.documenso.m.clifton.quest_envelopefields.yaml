@@ -143,8 +143,9 @@ spec:
                         type: object
                     type: object
                   envelopeItemId:
-                    description: EnvelopeItemID is the PDF the field is placed on.
-                      It is late-initialized from the remote field when omitted.
+                    description: EnvelopeItemID is the id of the item (PDF) the field
+                      is placed on. It is late-initialized from the remote field when
+                      omitted.
                     type: string
                   envelopeItemIdRef:
                     description: A NamespacedReference to a named object.
@@ -316,6 +317,7 @@ spec:
                         type: string
                     type: object
                   height:
+                    description: Height is a percentage of the page height.
                     maximum: 100
                     minimum: 0
                     type: number
@@ -323,12 +325,12 @@ spec:
                     minimum: 1
                     type: integer
                   positionX:
-                    description: PositionX, PositionY, Width and Height are percentages
-                      of the page.
+                    description: PositionX is a percentage of the page width.
                     maximum: 100
                     minimum: 0
                     type: number
                   positionY:
+                    description: PositionY is a percentage of the page height.
                     maximum: 100
                     minimum: 0
                     type: number
@@ -432,6 +434,7 @@ spec:
                     - DROPDOWN
                     type: string
                   width:
+                    description: Width is a percentage of the page width.
                     maximum: 100
                     minimum: 0
                     type: number
@@ -458,6 +461,8 @@ spec:
                     == oldSelf.recipientId)'
                 - message: type is immutable
                   rule: self.type == oldSelf.type
+                - message: fieldMeta is not allowed for FREE_SIGNATURE
+                  rule: '!has(self.fieldMeta) || self.type != ''FREE_SIGNATURE'''
               managementPolicies:
                 default:
                 - '*'
@@ -520,8 +525,6 @@ spec:
             properties:
               atProvider:
                 properties:
-                  customText:
-                    type: string
                   envelopeId:
                     type: string
                   envelopeItemId:
@@ -616,8 +619,6 @@ spec:
                     type: number
                   id:
                     type: integer
-                  inserted:
-                    type: boolean
                   page:
                     type: integer
                   positionX:
@@ -632,6 +633,14 @@ spec:
                     type: string
                   width:
                     type: number
+                required:
+                - height
+                - id
+                - page
+                - positionX
+                - positionY
+                - recipientId
+                - width
                 type: object
               conditions:
                 description: Conditions of the resource.
