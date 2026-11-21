@@ -9,8 +9,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
-	"path"
 	"strconv"
 
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
@@ -44,7 +42,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) 
 	if err != nil {
 		return managed.ExternalObservation{}, err
 	}
-	resp, err := e.client.EnvelopeRecipientGetWithResponse(ctx, 0, withExactRecipientIDPath(numericID))
+	resp, err := e.client.EnvelopeRecipientGetWithResponse(ctx, 0, kit.ExactIDPath(numericID))
 	if err != nil {
 		return managed.ExternalObservation{}, err
 	}
@@ -70,13 +68,6 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) 
 		ResourceUpToDate:        kit.SameJSON(withoutEnvelope(*fp), remote),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
-}
-
-func withExactRecipientIDPath(id int) documenso.RequestEditorFn {
-	return func(_ context.Context, req *http.Request) error {
-		req.URL.Path = path.Join(path.Dir(req.URL.Path), strconv.Itoa(id))
-		return nil
-	}
 }
 
 func withoutEnvelope(p v1alpha1.EnvelopeRecipientParameters) v1alpha1.EnvelopeRecipientParameters {
