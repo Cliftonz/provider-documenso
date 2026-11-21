@@ -25,3 +25,23 @@ func TestAddToSchemeRegistersConfigKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestAddToSchemeRegistersManagedKinds(t *testing.T) {
+	s := runtime.NewScheme()
+	if err := apis.AddToScheme(s); err != nil {
+		t.Fatal(err)
+	}
+	for group, kind := range map[string]string{
+		"folder":             "Folder",
+		"envelope":           "Envelope",
+		"enveloperecipient":  "EnvelopeRecipient",
+		"envelopeattachment": "EnvelopeAttachment",
+		"envelopeitem":       "EnvelopeItem",
+		"envelopefield":      "EnvelopeField",
+	} {
+		gvk := schema.GroupVersionKind{Group: group + ".documenso.m.clifton.quest", Version: "v1alpha1", Kind: kind}
+		if !s.Recognizes(gvk) {
+			t.Errorf("scheme does not recognize %s", gvk)
+		}
+	}
+}
