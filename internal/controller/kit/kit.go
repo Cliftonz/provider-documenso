@@ -5,7 +5,9 @@
 package kit
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -117,4 +119,34 @@ func Optional[T ~string](n nullable.Nullable[T]) *string {
 	}
 	s := string(v)
 	return &s
+}
+
+func MustJSON(v any) []byte {
+	b, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
+
+func Convert[T any](v any) T {
+	var t T
+	if err := json.Unmarshal(MustJSON(v), &t); err != nil {
+		panic(err)
+	}
+	return t
+}
+
+func LateInitialize[T any](spec *T, observed T) bool {
+	merged := Convert[T](observed)
+	if err := json.Unmarshal(MustJSON(spec), &merged); err != nil {
+		panic(err)
+	}
+	changed := !SameJSON(*spec, merged)
+	*spec = merged
+	return changed
+}
+
+func SameJSON(a, b any) bool {
+	return bytes.Equal(MustJSON(a), MustJSON(b))
 }

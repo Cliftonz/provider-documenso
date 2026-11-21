@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -173,5 +174,81 @@ func TestOptionalOfBlankIsNil(t *testing.T) {
 func TestOptionalOfValueIsValue(t *testing.T) {
 	if got := Optional(nullable.NewNullableWithValue("fld_1")); got == nil || *got != "fld_1" {
 		t.Errorf("Optional(fld_1) = %v, want fld_1", got)
+	}
+}
+
+func TestMustJSONEncodes(t *testing.T) {
+	if got := string(MustJSON(map[string]any{"folderId": nil})); got != `{"folderId":null}` {
+		t.Errorf("MustJSON = %s, want {\"folderId\":null}", got)
+	}
+}
+
+func TestMustJSONPanicsOnUnencodableValue(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("MustJSON(chan) did not panic")
+		}
+	}()
+	MustJSON(make(chan int))
+}
+
+type settings struct {
+	Subject *string  `json:"subject,omitempty"`
+	Auth    []string `json:"auth,omitempty"`
+	Email   *email   `json:"email,omitempty"`
+}
+
+type email struct {
+	Signed  *bool `json:"signed,omitempty"`
+	Removed *bool `json:"removed,omitempty"`
+}
+
+func TestConvertMapsMatchingJSONFields(t *testing.T) {
+	got := Convert[settings](map[string]any{"subject": "Sign", "auth": []string{"ACCOUNT"}, "id": "x", "email": map[string]bool{"signed": false}})
+	want := settings{Subject: ptr("Sign"), Auth: []string{"ACCOUNT"}, Email: &email{Signed: ptr(false)}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Convert = %s, want %s", encode(t, got), encode(t, want))
+	}
+}
+
+func TestLateInitializeFillsOnlyUnsetFields(t *testing.T) {
+	spec := settings{Subject: ptr("Mine"), Email: &email{Signed: ptr(true)}}
+	observed := settings{Subject: ptr("Theirs"), Auth: []string{"ACCOUNT"}, Email: &email{Signed: ptr(false), Removed: ptr(false)}}
+	if !LateInitialize(&spec, observed) {
+		t.Error("LateInitialize = false, want true")
+	}
+	want := settings{Subject: ptr("Mine"), Auth: []string{"ACCOUNT"}, Email: &email{Signed: ptr(true), Removed: ptr(false)}}
+	if !reflect.DeepEqual(spec, want) {
+		t.Errorf("spec = %s, want %s", encode(t, spec), encode(t, want))
+	}
+	if *observed.Subject != "Theirs" || *observed.Email.Signed {
+		t.Errorf("observed changed to %s", encode(t, observed))
+	}
+}
+
+func TestLateInitializeReportsNoChangeWhenNothingIsUnset(t *testing.T) {
+	spec := settings{Subject: ptr("Mine"), Auth: []string{"ACCOUNT"}}
+	if LateInitialize(&spec, settings{Subject: ptr("Theirs")}) {
+		t.Error("LateInitialize = true, want false")
+	}
+}
+
+func TestSameJSONComparesEncodings(t *testing.T) {
+	cases := map[string]struct {
+		a, b settings
+		want bool
+	}{
+		"Equal":         {a: settings{Subject: ptr("x")}, b: settings{Subject: ptr("x")}, want: true},
+		"NilAndEmpty":   {a: settings{}, b: settings{Auth: []string{}}, want: true},
+		"ValueDiffers":  {a: settings{Subject: ptr("x")}, b: settings{Subject: ptr("y")}, want: false},
+		"UnsetAndSet":   {a: settings{}, b: settings{Subject: ptr("y")}, want: false},
+		"NestedDiffers": {a: settings{Email: &email{Signed: ptr(true)}}, b: settings{Email: &email{Signed: ptr(false)}}, want: false},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			if got := SameJSON(tc.a, tc.b); got != tc.want {
+				t.Errorf("SameJSON = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
