@@ -148,8 +148,8 @@ func TestEnvelopeRecipientValidation(t *testing.T) {
 		})
 	}
 
-	t.Run("every documented role is accepted", func(t *testing.T) {
-		for _, role := range []string{"CC", "SIGNER", "VIEWER", "APPROVER", "ASSISTANT"} {
+	t.Run("the remaining documented roles are accepted", func(t *testing.T) {
+		for _, role := range []string{"CC", "VIEWER", "ASSISTANT"} {
 			r := recipient("role-"+strings.ToLower(role), with(func(p *v1alpha1.EnvelopeRecipientParameters) { p.Role = role }))
 			if err := kube.Create(t.Context(), r); err != nil {
 				t.Errorf("role %q: create error = %v, want none", role, err)
@@ -174,6 +174,35 @@ func TestEnvelopeRecipientValidation(t *testing.T) {
 			err := kube.Update(t.Context(), r)
 			if err == nil || !strings.Contains(err.Error(), "envelopeId is immutable") {
 				t.Errorf("update error = %v, want it to contain %q", err, "envelopeId is immutable")
+			}
+		})
+	}
+
+	allowed := map[string]struct {
+		created v1alpha1.EnvelopeRecipientParameters
+		edit    func(*v1alpha1.EnvelopeRecipientParameters)
+	}{
+		"resolve-envelope": {
+			created: with(func(p *v1alpha1.EnvelopeRecipientParameters) {
+				p.EnvelopeID = ""
+				p.EnvelopeIDRef = &xpv2.NamespacedReference{Name: "nda"}
+			}),
+			edit: func(p *v1alpha1.EnvelopeRecipientParameters) { p.EnvelopeID = ndaEnvelopeID },
+		},
+		"keep-envelope": {
+			created: signer(),
+			edit:    func(p *v1alpha1.EnvelopeRecipientParameters) { p.Name = "Renamed" },
+		},
+	}
+	for name, tc := range allowed {
+		t.Run(name, func(t *testing.T) {
+			r := recipient(name, tc.created)
+			if err := kube.Create(t.Context(), r); err != nil {
+				t.Fatal(err)
+			}
+			tc.edit(&r.Spec.ForProvider)
+			if err := kube.Update(t.Context(), r); err != nil {
+				t.Errorf("update error = %v, want none", err)
 			}
 		})
 	}

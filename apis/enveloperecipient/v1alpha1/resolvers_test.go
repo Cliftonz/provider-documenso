@@ -35,8 +35,6 @@ func TestResolveEnvelopeIDFromEnvelopeExternalName(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{Name: "signer", Namespace: "team-a"},
 		Spec: v1alpha1.EnvelopeRecipientSpec{ForProvider: v1alpha1.EnvelopeRecipientParameters{
 			EnvelopeIDRef: &xpv2.NamespacedReference{Name: "nda"},
-			Name:          "Signer",
-			Role:          "SIGNER",
 		}},
 	}
 	if err := recipient.ResolveReferences(t.Context(), kube); err != nil {

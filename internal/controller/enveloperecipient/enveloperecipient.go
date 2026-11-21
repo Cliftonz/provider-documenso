@@ -40,10 +40,11 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) 
 	if id == "" {
 		return managed.ExternalObservation{}, nil
 	}
-	if _, err := strconv.Atoi(id); err != nil {
+	numericID, err := strconv.Atoi(id)
+	if err != nil {
 		return managed.ExternalObservation{}, err
 	}
-	resp, err := e.client.EnvelopeRecipientGetWithResponse(ctx, 0, withRecipientID(id))
+	resp, err := e.client.EnvelopeRecipientGetWithResponse(ctx, 0, withExactRecipientIDPath(numericID))
 	if err != nil {
 		return managed.ExternalObservation{}, err
 	}
@@ -59,32 +60,28 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) 
 	}
 	o := r.EnvelopeRecipientObservation
 	o.AccessAuth, o.ActionAuth = r.AuthOptions.AccessAuth, r.AuthOptions.ActionAuth
-	remote := v1alpha1.EnvelopeRecipientParameters{
-		Email:        o.Email,
-		Name:         o.Name,
-		Role:         o.Role,
-		SigningOrder: o.SigningOrder,
-		AccessAuth:   o.AccessAuth,
-		ActionAuth:   o.ActionAuth,
-	}
+	remote := withoutEnvelope(kit.MustConvert[v1alpha1.EnvelopeRecipientParameters](o))
 	fp := &cr.Spec.ForProvider
 	lateInitialized := lateInitializeKeepingEmptyAuth(fp, remote)
-	desired := *fp
-	desired.EnvelopeID, desired.EnvelopeIDRef, desired.EnvelopeIDSelector = "", nil, nil
 	cr.Status.AtProvider = o
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        kit.SameJSON(desired, remote),
+		ResourceUpToDate:        kit.SameJSON(withoutEnvelope(*fp), remote),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
 }
 
-func withRecipientID(id string) documenso.RequestEditorFn {
+func withExactRecipientIDPath(id int) documenso.RequestEditorFn {
 	return func(_ context.Context, req *http.Request) error {
-		req.URL.Path = path.Join(path.Dir(req.URL.Path), id)
+		req.URL.Path = path.Join(path.Dir(req.URL.Path), strconv.Itoa(id))
 		return nil
 	}
+}
+
+func withoutEnvelope(p v1alpha1.EnvelopeRecipientParameters) v1alpha1.EnvelopeRecipientParameters {
+	p.EnvelopeID, p.EnvelopeIDRef, p.EnvelopeIDSelector = "", nil, nil
+	return p
 }
 
 func lateInitializeKeepingEmptyAuth(fp *v1alpha1.EnvelopeRecipientParameters, remote v1alpha1.EnvelopeRecipientParameters) bool {
@@ -98,17 +95,16 @@ func lateInitializeKeepingEmptyAuth(fp *v1alpha1.EnvelopeRecipientParameters, re
 }
 
 func (e *external) Create(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) (managed.ExternalCreation, error) {
-	item := cr.Spec.ForProvider
-	item.EnvelopeID, item.EnvelopeIDRef, item.EnvelopeIDSelector = "", nil, nil
+	newRecipient := withoutEnvelope(cr.Spec.ForProvider)
 	body := kit.MustJSON(struct {
 		EnvelopeID string                                 `json:"envelopeId"`
 		Data       []v1alpha1.EnvelopeRecipientParameters `json:"data"`
-	}{cr.Spec.ForProvider.EnvelopeID, []v1alpha1.EnvelopeRecipientParameters{item}})
+	}{cr.Spec.ForProvider.EnvelopeID, []v1alpha1.EnvelopeRecipientParameters{newRecipient}})
 	resp, err := e.client.EnvelopeRecipientCreateManyWithBodyWithResponse(ctx, "application/json", bytes.NewReader(body))
 	if err != nil {
 		return managed.ExternalCreation{}, err
 	}
-	if err := kit.CheckStatus(fmt.Sprintf("create envelope recipient %q", item.Name), resp); err != nil {
+	if err := kit.CheckStatus(fmt.Sprintf("create envelope recipient %q", newRecipient.Name), resp); err != nil {
 		return managed.ExternalCreation{}, err
 	}
 	var created struct {
@@ -121,7 +117,7 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) (
 	return managed.ExternalCreation{}, nil
 }
 
-type updateItem struct {
+type recipientUpdate struct {
 	ID int `json:"id"`
 	v1alpha1.EnvelopeRecipientParameters
 	AccessAuth []string `json:"accessAuth"`
@@ -130,16 +126,15 @@ type updateItem struct {
 
 func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) (managed.ExternalUpdate, error) {
 	id := cr.Status.AtProvider.ID
-	item := cr.Spec.ForProvider
-	item.EnvelopeID, item.EnvelopeIDRef, item.EnvelopeIDSelector = "", nil, nil
+	changed := withoutEnvelope(cr.Spec.ForProvider)
 	body := kit.MustJSON(struct {
-		EnvelopeID string       `json:"envelopeId"`
-		Data       []updateItem `json:"data"`
-	}{cr.Spec.ForProvider.EnvelopeID, []updateItem{{
+		EnvelopeID string            `json:"envelopeId"`
+		Data       []recipientUpdate `json:"data"`
+	}{cr.Spec.ForProvider.EnvelopeID, []recipientUpdate{{
 		ID:                          id,
-		EnvelopeRecipientParameters: item,
-		AccessAuth:                  append([]string{}, item.AccessAuth...),
-		ActionAuth:                  append([]string{}, item.ActionAuth...),
+		EnvelopeRecipientParameters: changed,
+		AccessAuth:                  append([]string{}, changed.AccessAuth...),
+		ActionAuth:                  append([]string{}, changed.ActionAuth...),
 	}}})
 	resp, err := e.client.EnvelopeRecipientUpdateManyWithBodyWithResponse(ctx, "application/json", bytes.NewReader(body))
 	if err != nil {

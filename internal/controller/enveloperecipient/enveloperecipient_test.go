@@ -171,7 +171,7 @@ func TestObserveExistingRecipientLateInitializesOrderAndAuth(t *testing.T) {
 		t.Errorf("observation = %+v, want %+v", got, want)
 	}
 	if !reflect.DeepEqual(cr.Spec.ForProvider, signerSpec()) {
-		t.Errorf("forProvider\n got: %s\nwant: %s", encode(t, cr.Spec.ForProvider), encode(t, signerSpec()))
+		t.Errorf("forProvider\n got: %+v\nwant: %+v", cr.Spec.ForProvider, signerSpec())
 	}
 	wantAt := v1alpha1.EnvelopeRecipientObservation{
 		ID:            recipientID,
@@ -187,7 +187,7 @@ func TestObserveExistingRecipientLateInitializesOrderAndAuth(t *testing.T) {
 		SendStatus:    "NOT_SENT",
 	}
 	if !reflect.DeepEqual(cr.Status.AtProvider, wantAt) {
-		t.Errorf("atProvider\n got: %s\nwant: %s", encode(t, cr.Status.AtProvider), encode(t, wantAt))
+		t.Errorf("atProvider\n got: %+v\nwant: %+v", cr.Status.AtProvider, wantAt)
 	}
 	if c := cr.GetCondition(xpv2.TypeReady); c.Reason != xpv2.ReasonAvailable {
 		t.Errorf("ready condition = %+v, want Available", c)
@@ -389,13 +389,4 @@ func TestDeleteServerErrorIsAnError(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
-}
-
-func encode(t *testing.T, v any) string {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
 }
