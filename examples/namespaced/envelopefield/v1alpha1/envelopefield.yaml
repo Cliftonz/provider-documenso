@@ -1,0 +1,95 @@
+# SPDX-FileCopyrightText: 2026 The provider-documenso authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: example-envelopefield-pdf
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: envelopefield/v1alpha1/envelopefield
+type: Opaque
+data:
+  example.pdf: JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSA+PgplbmRvYmoKeHJlZgowIDQKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDQgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjE4NgolJUVPRgo=
+---
+apiVersion: envelope.documenso.m.clifton.quest/v1alpha1
+kind: Envelope
+metadata:
+  name: example-envelopefield-envelope
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: envelopefield/v1alpha1/envelopefield
+    uptest.upbound.io/pre-delete-hook: 'testhooks/envelopefield-api.sh updated || exit 1'
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    title: example-envelopefield-envelope
+---
+apiVersion: envelopeitem.documenso.m.clifton.quest/v1alpha1
+kind: EnvelopeItem
+metadata:
+  name: example-envelopefield-item
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: envelopefield/v1alpha1/envelopefield
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    envelopeIdRef:
+      name: example-envelopefield-envelope
+    fileSecretRef:
+      name: example-envelopefield-pdf
+      key: example.pdf
+---
+apiVersion: enveloperecipient.documenso.m.clifton.quest/v1alpha1
+kind: EnvelopeRecipient
+metadata:
+  name: example-envelopefield-recipient
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: envelopefield/v1alpha1/envelopefield
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    envelopeIdRef:
+      name: example-envelopefield-envelope
+    email: signer@example.com
+    name: Signer
+    role: SIGNER
+---
+apiVersion: envelopefield.documenso.m.clifton.quest/v1alpha1
+kind: EnvelopeField
+metadata:
+  name: example-envelopefield
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: envelopefield/v1alpha1/envelopefield
+    uptest.upbound.io/post-assert-hook: 'testhooks/envelopefield-api.sh'
+    uptest.upbound.io/post-delete-hook: 'testhooks/envelopefield-api.sh deleted || exit 1'
+    uptest.upbound.io/update-parameter: '{"positionX":20}'
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    envelopeIdRef:
+      name: example-envelopefield-envelope
+    recipientIdRef:
+      name: example-envelopefield-recipient
+    envelopeItemIdRef:
+      name: example-envelopefield-item
+    type: TEXT
+    page: 1
+    positionX: 10
+    positionY: 10
+    width: 30
+    height: 5
+    fieldMeta:
+      label: managed by provider-documenso

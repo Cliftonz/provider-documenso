@@ -1,0 +1,269 @@
+// SPDX-FileCopyrightText: 2026 The provider-documenso authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
+//go:build envtest
+
+package v1alpha1_test
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/envtest"
+
+	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
+
+	"github.com/Cliftonz/provider-documenso/apis/envelopefield/v1alpha1"
+)
+
+func apiServer(t *testing.T) client.Client {
+	t.Helper()
+	env := &envtest.Environment{
+		CRDDirectoryPaths:     []string{filepath.Join("..", "..", "..", "package", "crds", "envelopefield.documenso.m.clifton.quest_envelopefields.yaml")},
+		ErrorIfCRDPathMissing: true,
+	}
+	cfg, err := env.Start()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := env.Stop(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	s := runtime.NewScheme()
+	if err := v1alpha1.SchemeBuilder.AddToScheme(s); err != nil {
+		t.Fatal(err)
+	}
+	kube, err := client.New(cfg, client.Options{Scheme: s})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return kube
+}
+
+func field(name string, p v1alpha1.EnvelopeFieldParameters) *v1alpha1.EnvelopeField {
+	return &v1alpha1.EnvelopeField{
+		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"},
+		Spec:       v1alpha1.EnvelopeFieldSpec{ForProvider: p},
+	}
+}
+
+func text() v1alpha1.EnvelopeFieldParameters {
+	return v1alpha1.EnvelopeFieldParameters{
+		EnvelopeID:  ndaEnvelopeID,
+		RecipientID: signerID,
+		Type:        "TEXT",
+		Page:        1,
+		PositionX:   10,
+		PositionY:   20,
+		Width:       30,
+		Height:      5,
+	}
+}
+
+func with(edit func(*v1alpha1.EnvelopeFieldParameters)) v1alpha1.EnvelopeFieldParameters {
+	p := text()
+	edit(&p)
+	return p
+}
+
+func withMeta(m v1alpha1.FieldMeta) v1alpha1.EnvelopeFieldParameters {
+	return with(func(p *v1alpha1.EnvelopeFieldParameters) { p.FieldMeta = &m })
+}
+
+func ptr[T any](v T) *T {
+	return &v
+}
+
+func TestEnvelopeFieldValidation(t *testing.T) {
+	kube := apiServer(t)
+
+	rejected := map[string]struct {
+		params v1alpha1.EnvelopeFieldParameters
+		want   string
+	}{
+		"no-envelope": {
+			params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.EnvelopeID = "" }),
+			want:   "at least one of envelopeId, envelopeIdRef, envelopeIdSelector",
+		},
+		"no-recipient": {
+			params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.RecipientID = "" }),
+			want:   "at least one of recipientId, recipientIdRef, recipientIdSelector",
+		},
+		"bad-type":            {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Type = "STAMP" }), want: `Unsupported value: "STAMP"`},
+		"page-zero":           {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Page = 0 }), want: "spec.forProvider.page: Invalid value"},
+		"negative-position-x": {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.PositionX = -0.5 }), want: "spec.forProvider.positionX: Invalid value"},
+		"large-position-x":    {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.PositionX = 100.5 }), want: "spec.forProvider.positionX: Invalid value"},
+		"negative-position-y": {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.PositionY = -0.5 }), want: "spec.forProvider.positionY: Invalid value"},
+		"large-position-y":    {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.PositionY = 100.5 }), want: "spec.forProvider.positionY: Invalid value"},
+		"negative-width":      {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Width = -0.5 }), want: "spec.forProvider.width: Invalid value"},
+		"large-width":         {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Width = 100.5 }), want: "spec.forProvider.width: Invalid value"},
+		"negative-height":     {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Height = -0.5 }), want: "spec.forProvider.height: Invalid value"},
+		"large-height":        {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Height = 100.5 }), want: "spec.forProvider.height: Invalid value"},
+		"small-font-size":     {params: withMeta(v1alpha1.FieldMeta{FontSize: ptr(7.5)}), want: "spec.forProvider.fieldMeta.fontSize: Invalid value"},
+		"large-font-size":     {params: withMeta(v1alpha1.FieldMeta{FontSize: ptr(96.5)}), want: "spec.forProvider.fieldMeta.fontSize: Invalid value"},
+		"bad-overflow":        {params: withMeta(v1alpha1.FieldMeta{Overflow: ptr("wrap")}), want: `Unsupported value: "wrap"`},
+		"bad-text-align":      {params: withMeta(v1alpha1.FieldMeta{TextAlign: ptr("justify")}), want: `Unsupported value: "justify"`},
+		"bad-vertical-align":  {params: withMeta(v1alpha1.FieldMeta{VerticalAlign: ptr("center")}), want: `Unsupported value: "center"`},
+		"bad-font-family":     {params: withMeta(v1alpha1.FieldMeta{FontFamily: ptr("serif")}), want: `Unsupported value: "serif"`},
+		"bad-direction":       {params: withMeta(v1alpha1.FieldMeta{Direction: ptr("diagonal")}), want: `Unsupported value: "diagonal"`},
+		"negative-char-limit": {params: withMeta(v1alpha1.FieldMeta{CharacterLimit: ptr(-1.0)}), want: "spec.forProvider.fieldMeta.characterLimit: Invalid value"},
+		"negative-spacing":    {params: withMeta(v1alpha1.FieldMeta{LetterSpacing: ptr(-0.5)}), want: "spec.forProvider.fieldMeta.letterSpacing: Invalid value"},
+		"large-spacing":       {params: withMeta(v1alpha1.FieldMeta{LetterSpacing: ptr(100.5)}), want: "spec.forProvider.fieldMeta.letterSpacing: Invalid value"},
+		"small-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: ptr(0.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
+		"large-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: ptr(10.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
+	}
+	for name, tc := range rejected {
+		t.Run(name, func(t *testing.T) {
+			err := kube.Create(t.Context(), field(name, tc.params))
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("create error = %v, want it to contain %q", err, tc.want)
+			}
+		})
+	}
+
+	accepted := map[string]v1alpha1.EnvelopeFieldParameters{
+		"lower-limits": with(func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.PositionX, p.PositionY, p.Width, p.Height = 0, 0, 0, 0
+			p.FieldMeta = &v1alpha1.FieldMeta{FontSize: ptr(8.0), CharacterLimit: ptr(0.0), LetterSpacing: ptr(0.0), LineHeight: ptr(1.0)}
+		}),
+		"upper-limits": with(func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.Page = 40
+			p.PositionX, p.PositionY, p.Width, p.Height = 100, 100, 100, 100
+			p.FieldMeta = &v1alpha1.FieldMeta{FontSize: ptr(96.0), LetterSpacing: ptr(100.0), LineHeight: ptr(10.0)}
+		}),
+		"fractional-positions": with(func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.PositionX, p.PositionY, p.Width, p.Height = 12.345, 31.5, 25.25, 4.75
+		}),
+		"refs": with(func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.EnvelopeID, p.RecipientID = "", ""
+			p.EnvelopeIDRef = &xpv2.NamespacedReference{Name: "nda"}
+			p.RecipientIDRef = &xpv2.NamespacedReference{Name: "signer"}
+			p.EnvelopeItemIDRef = &xpv2.NamespacedReference{Name: "nda"}
+		}),
+		"selectors": with(func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.EnvelopeID, p.RecipientID = "", ""
+			p.EnvelopeIDSelector = &xpv2.NamespacedSelector{MatchLabels: map[string]string{"app": "nda"}}
+			p.RecipientIDSelector = &xpv2.NamespacedSelector{MatchLabels: map[string]string{"app": "nda"}}
+			p.EnvelopeItemIDSelector = &xpv2.NamespacedSelector{MatchLabels: map[string]string{"app": "nda"}}
+		}),
+		"every-meta-prop": with(func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.EnvelopeItemID = ndaItemID
+			p.FieldMeta = &v1alpha1.FieldMeta{
+				Label:            ptr("Company"),
+				Placeholder:      ptr("Acme"),
+				Required:         ptr(true),
+				ReadOnly:         ptr(false),
+				FontSize:         ptr(12.0),
+				Overflow:         ptr("crop"),
+				TextAlign:        ptr("right"),
+				VerticalAlign:    ptr("bottom"),
+				FontFamily:       ptr("handwriting"),
+				CharacterLimit:   ptr(40.0),
+				LetterSpacing:    ptr(1.5),
+				LineHeight:       ptr(1.2),
+				Text:             ptr("prefilled"),
+				Value:            ptr("3"),
+				DefaultValue:     ptr("Option 1"),
+				Direction:        ptr("horizontal"),
+				ValidationLength: ptr(2.0),
+				ValidationRule:   ptr("Select at least"),
+				NumberFormat:     ptr("123,456,789.00"),
+				MinValue:         ptr(-5.0),
+				MaxValue:         ptr(5.0),
+				Values:           []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true), Value: "Yes"}, {Value: "Option 1"}},
+			}
+		}),
+		"enums-auto-left-top":            withMeta(v1alpha1.FieldMeta{Overflow: ptr("auto"), TextAlign: ptr("left"), VerticalAlign: ptr("top"), FontFamily: ptr("sans-serif"), Direction: ptr("vertical")}),
+		"enums-horizontal-center-middle": withMeta(v1alpha1.FieldMeta{Overflow: ptr("horizontal"), TextAlign: ptr("center"), VerticalAlign: ptr("middle")}),
+		"enums-vertical":                 withMeta(v1alpha1.FieldMeta{Overflow: ptr("vertical")}),
+	}
+	for name, p := range accepted {
+		t.Run(name, func(t *testing.T) {
+			if err := kube.Create(t.Context(), field(name, p)); err != nil {
+				t.Errorf("create error = %v, want none", err)
+			}
+		})
+	}
+
+	t.Run("the remaining documented types are accepted", func(t *testing.T) {
+		for _, typ := range []string{"SIGNATURE", "FREE_SIGNATURE", "INITIALS", "NAME", "EMAIL", "DATE", "NUMBER", "RADIO", "CHECKBOX", "DROPDOWN"} {
+			f := field("type-"+strings.ToLower(strings.ReplaceAll(typ, "_", "-")), with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Type = typ }))
+			if err := kube.Create(t.Context(), f); err != nil {
+				t.Errorf("type %q: create error = %v, want none", typ, err)
+			}
+		}
+	})
+
+	immutable := map[string]struct {
+		edit func(*v1alpha1.EnvelopeFieldParameters)
+		want string
+	}{
+		"change-envelope": {edit: func(p *v1alpha1.EnvelopeFieldParameters) { p.EnvelopeID = "envelope_other" }, want: "envelopeId is immutable"},
+		"remove-envelope": {edit: func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.EnvelopeID = ""
+			p.EnvelopeIDRef = &xpv2.NamespacedReference{Name: "nda"}
+		}, want: "envelopeId is immutable"},
+		"change-recipient": {edit: func(p *v1alpha1.EnvelopeFieldParameters) { p.RecipientID = "8" }, want: "recipientId is immutable"},
+		"remove-recipient": {edit: func(p *v1alpha1.EnvelopeFieldParameters) {
+			p.RecipientID = ""
+			p.RecipientIDRef = &xpv2.NamespacedReference{Name: "signer"}
+		}, want: "recipientId is immutable"},
+		"change-type": {edit: func(p *v1alpha1.EnvelopeFieldParameters) { p.Type = "NUMBER" }, want: "type is immutable"},
+		"remove-type": {edit: func(p *v1alpha1.EnvelopeFieldParameters) { p.Type = "" }, want: `spec.forProvider.type: Unsupported value: ""`},
+	}
+	for name, tc := range immutable {
+		t.Run(name, func(t *testing.T) {
+			f := field(name, text())
+			if err := kube.Create(t.Context(), f); err != nil {
+				t.Fatal(err)
+			}
+			tc.edit(&f.Spec.ForProvider)
+			err := kube.Update(t.Context(), f)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("update error = %v, want it to contain %q", err, tc.want)
+			}
+		})
+	}
+
+	allowed := map[string]struct {
+		created v1alpha1.EnvelopeFieldParameters
+		edit    func(*v1alpha1.EnvelopeFieldParameters)
+	}{
+		"resolve-envelope-and-recipient": {
+			created: with(func(p *v1alpha1.EnvelopeFieldParameters) {
+				p.EnvelopeID, p.RecipientID = "", ""
+				p.EnvelopeIDRef = &xpv2.NamespacedReference{Name: "nda"}
+				p.RecipientIDRef = &xpv2.NamespacedReference{Name: "signer"}
+			}),
+			edit: func(p *v1alpha1.EnvelopeFieldParameters) { p.EnvelopeID, p.RecipientID = ndaEnvelopeID, signerID },
+		},
+		"move-and-relabel": {
+			created: text(),
+			edit: func(p *v1alpha1.EnvelopeFieldParameters) {
+				p.EnvelopeItemID = ndaItemID
+				p.Page, p.PositionX, p.PositionY, p.Width, p.Height = 2, 20, 30, 40, 6
+				p.FieldMeta = &v1alpha1.FieldMeta{Label: ptr("Renamed")}
+			},
+		},
+	}
+	for name, tc := range allowed {
+		t.Run(name, func(t *testing.T) {
+			f := field(name, tc.created)
+			if err := kube.Create(t.Context(), f); err != nil {
+				t.Fatal(err)
+			}
+			tc.edit(&f.Spec.ForProvider)
+			if err := kube.Update(t.Context(), f); err != nil {
+				t.Errorf("update error = %v, want none", err)
+			}
+		})
+	}
+}
