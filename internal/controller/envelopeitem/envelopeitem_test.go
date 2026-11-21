@@ -31,8 +31,7 @@ import (
 const (
 	envelopeID   = "envelope_ctyebzxbbibooztr"
 	itemID       = "envelope_item_qxxcxvhpqsfvdtqo"
-	envelopeJSON = `{"id":"envelope_ctyebzxbbibooztr","type":"TEMPLATE","title":"NDA","deletedAt":null,"envelopeItems":[` +
-		`{"id":"envelope_item_other","title":"cover","envelopeId":"envelope_ctyebzxbbibooztr","order":1,"documentDataId":"doc_other"},` +
+	envelopeJSON = `{"deletedAt":null,"envelopeItems":[{"id":"envelope_item_other"},` +
 		`{"id":"envelope_item_qxxcxvhpqsfvdtqo","title":"nda","envelopeId":"envelope_ctyebzxbbibooztr","order":2,"documentDataId":"cmwqo3rfd0009pz2s"}]}`
 )
 
@@ -200,7 +199,7 @@ func TestObserveServerErrorIsAnError(t *testing.T) {
 	}
 }
 
-func TestObserveExistingItemLateInitializesTitleAndOrder(t *testing.T) {
+func TestObserveExistingItemLateInitializesOnlyTitle(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{envelopeJSON}}
 	cr := newItem(itemID, nil, nil)
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
@@ -211,8 +210,8 @@ func TestObserveExistingItemLateInitializesTitleAndOrder(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("observation = %+v, want %+v", got, want)
 	}
-	if fp := cr.Spec.ForProvider; !reflect.DeepEqual(fp.Title, ptr("nda")) || !reflect.DeepEqual(fp.Order, ptr(2)) {
-		t.Errorf("title, order = %v, %v, want nda, 2", fp.Title, fp.Order)
+	if fp := cr.Spec.ForProvider; !reflect.DeepEqual(fp.Title, ptr("nda")) || fp.Order != nil {
+		t.Errorf("title, order = %v, %v, want nda, nil", fp.Title, fp.Order)
 	}
 	wantAt := v1alpha1.EnvelopeItemObservation{ID: itemID, EnvelopeID: envelopeID, Title: "nda", Order: 2, DocumentDataID: "cmwqo3rfd0009pz2s"}
 	if cr.Status.AtProvider != wantAt {
@@ -226,17 +225,18 @@ func TestObserveExistingItemLateInitializesTitleAndOrder(t *testing.T) {
 func TestObserveUpToDateComparesTitleAndOrder(t *testing.T) {
 	cases := map[string]struct {
 		title string
-		order int
+		order *int
 		want  bool
 	}{
-		"Matching":     {title: "nda", order: 2, want: true},
-		"TitleDiffers": {title: "Renamed", order: 2, want: false},
-		"OrderDiffers": {title: "nda", order: 1, want: false},
+		"Matching":                {title: "nda", order: ptr(2), want: true},
+		"TitleDiffers":            {title: "Renamed", order: ptr(2), want: false},
+		"OrderDiffers":            {title: "nda", order: ptr(1), want: false},
+		"OrderUnsetIgnoresRemote": {title: "nda", order: nil, want: true},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			api := &fakeAPI{status: http.StatusOK, responses: []string{envelopeJSON}}
-			got, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, ptr(tc.title), ptr(tc.order)))
+			got, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, ptr(tc.title), tc.order))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -249,7 +249,7 @@ func TestObserveUpToDateComparesTitleAndOrder(t *testing.T) {
 }
 
 func TestCreateUploadsSecretPDFAndSetsExternalName(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{`{"data":[{"id":"` + itemID + `","title":"nda","envelopeId":"` + envelopeID + `","order":2,"documentDataId":"cmwqo3rfd0009pz2s"}]}`}}
+	api := &fakeAPI{status: http.StatusOK, responses: []string{`{"data":[{"id":"` + itemID + `"}]}`}}
 	cr := newItem("", nil, nil)
 	if _, err := connectTo(t, api, pdfSecret()).Create(t.Context(), cr); err != nil {
 		t.Fatal(err)
@@ -283,7 +283,7 @@ func TestCreateRejectedIsAnError(t *testing.T) {
 }
 
 func TestUpdatePostsTitleAndOrder(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{`{"data":[{"id":"` + itemID + `","order":3,"title":"Renamed","envelopeId":"` + envelopeID + `"}]}`}}
+	api := &fakeAPI{status: http.StatusOK, responses: []string{`{}`}}
 	if _, err := connectTo(t, api).Update(t.Context(), newItem(itemID, ptr("Renamed"), ptr(3))); err != nil {
 		t.Fatal(err)
 	}
@@ -293,6 +293,21 @@ func TestUpdatePostsTitleAndOrder(t *testing.T) {
 		Body: map[string]any{
 			"envelopeId": envelopeID,
 			"data":       []any{map[string]any{"envelopeItemId": itemID, "title": "Renamed", "order": float64(3)}},
+		},
+	})
+}
+
+func TestUpdateWithoutOrderOmitsIt(t *testing.T) {
+	api := &fakeAPI{status: http.StatusOK, responses: []string{`{}`}}
+	if _, err := connectTo(t, api).Update(t.Context(), newItem(itemID, ptr("Renamed"), nil)); err != nil {
+		t.Fatal(err)
+	}
+	assertReceived(t, api, request{
+		Method: http.MethodPost,
+		Path:   "/api/v2/envelope/item/update-many",
+		Body: map[string]any{
+			"envelopeId": envelopeID,
+			"data":       []any{map[string]any{"envelopeItemId": itemID, "title": "Renamed"}},
 		},
 	})
 }

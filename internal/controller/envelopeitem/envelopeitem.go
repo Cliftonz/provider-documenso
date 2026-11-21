@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"mime/multipart"
 	"net/textproto"
@@ -59,18 +60,15 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeItem) (mana
 		return managed.ExternalObservation{}, nil
 	}
 	o := envelope.EnvelopeItems[i]
-	lateInitialized := fp.Title == nil || fp.Order == nil
-	if fp.Title == nil {
+	lateInitialized := fp.Title == nil
+	if lateInitialized {
 		fp.Title = &o.Title
-	}
-	if fp.Order == nil {
-		fp.Order = &o.Order
 	}
 	cr.Status.AtProvider = o
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        *fp.Title == o.Title && *fp.Order == o.Order,
+		ResourceUpToDate:        *fp.Title == o.Title && (fp.Order == nil || *fp.Order == o.Order),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
 }
@@ -100,29 +98,22 @@ func mustMultipartUpload(payload []byte, filename string, pdf []byte) (string, *
 	header := textproto.MIMEHeader{}
 	header.Set("Content-Disposition", multipart.FileContentDisposition("files", filename))
 	header.Set("Content-Type", "application/pdf")
-	must(w.WriteField("payload", string(payload)))
-	part, err := w.CreatePart(header)
-	must(err)
-	_, err = part.Write(pdf)
-	must(err)
-	must(w.Close())
-	return w.FormDataContentType(), &body
-}
-
-func must(err error) {
-	if err != nil {
+	payloadErr := w.WriteField("payload", string(payload))
+	part, partErr := w.CreatePart(header)
+	_, writeErr := part.Write(pdf)
+	if err := errors.Join(payloadErr, partErr, writeErr, w.Close()); err != nil {
 		panic(err)
 	}
+	return w.FormDataContentType(), &body
 }
 
 func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeItem) (managed.ExternalUpdate, error) {
 	id := meta.GetExternalName(cr)
 	fp := cr.Spec.ForProvider
-	body := kit.MustJSON(map[string]any{
-		"envelopeId": fp.EnvelopeID,
-		"data":       []any{map[string]any{"envelopeItemId": id, "title": fp.Title, "order": fp.Order}},
-	})
-	resp, err := e.client.EnvelopeItemUpdateManyWithBodyWithResponse(ctx, "application/json", bytes.NewReader(body))
+	body := documenso.EnvelopeItemUpdateManyJSONRequestBody{EnvelopeId: fp.EnvelopeID}
+	body.Data = slices.Grow(body.Data, 1)[:1]
+	body.Data[0].EnvelopeItemId, body.Data[0].Title, body.Data[0].Order = id, fp.Title, fp.Order
+	resp, err := e.client.EnvelopeItemUpdateManyWithResponse(ctx, body)
 	if err != nil {
 		return managed.ExternalUpdate{}, err
 	}

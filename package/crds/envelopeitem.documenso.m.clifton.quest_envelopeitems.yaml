@@ -160,8 +160,8 @@ spec:
                     - message: fileSecretRef is immutable
                       rule: self == oldSelf
                   order:
-                    description: Order is late-initialized from the remote item when
-                      omitted.
+                    description: Order is applied only when set; when omitted the
+                      remote order is left as is.
                     minimum: 1
                     type: integer
                   title:

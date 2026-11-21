@@ -36,7 +36,7 @@ type EnvelopeItemParameters struct {
 	// +optional
 	Title *string `json:"title,omitempty"`
 
-	// Order is late-initialized from the remote item when omitted.
+	// Order is applied only when set; when omitted the remote order is left as is.
 	// +kubebuilder:validation:Minimum=1
 	// +optional
 	Order *int `json:"order,omitempty"`
