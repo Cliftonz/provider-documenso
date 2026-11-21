@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/errors"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
@@ -55,7 +56,7 @@ func NewClient(ctx context.Context, c client.Client, mg resource.ModernManaged) 
 	case creds.URL == "":
 		return nil, ErrMissingURL
 	}
-	return documenso.NewClientWithResponses(creds.URL+"/api/v2", documenso.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+	return documenso.NewClientWithResponses(strings.TrimRight(creds.URL, "/")+"/api/v2", documenso.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
 		req.Header.Set("Authorization", creds.Token)
 		return nil
 	}))

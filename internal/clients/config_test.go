@@ -109,6 +109,7 @@ func TestNewClientSuccess(t *testing.T) {
 		pc              client.Object
 		kind            string
 		secretNamespace string
+		urlSuffix       string
 	}{
 		"ProviderConfig": {
 			pc:              namespacedProviderConfig(),
@@ -131,6 +132,12 @@ func TestNewClientSuccess(t *testing.T) {
 			kind:            v1beta1.ProviderConfigKind,
 			secretNamespace: namespace,
 		},
+		"TrailingSlashURL": {
+			pc:              namespacedProviderConfig(),
+			kind:            v1beta1.ProviderConfigKind,
+			secretNamespace: namespace,
+			urlSuffix:       "/",
+		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -141,7 +148,7 @@ func TestNewClientSuccess(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			credentials := `{"token":"api_secret","url":"` + srv.URL + `"}`
+			credentials := `{"token":"api_secret","url":"` + srv.URL + tc.urlSuffix + `"}`
 			kube := kubeClient(t, tc.pc, tc.secretNamespace, credentials)
 			dc, err := NewClient(context.Background(), kube, managed(tc.kind))
 			if err != nil {
