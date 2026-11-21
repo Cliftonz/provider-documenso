@@ -27,6 +27,13 @@ setup() {
   [ "$(jq -r .url harness/.out/credentials.json)" = https://app.documenso.com ]
 }
 
+@test "fails on an unknown E2E_TARGET" {
+  E2E_TARGET=SaaS DOCUMENSO_TOKEN=api_abc run harness/up.sh
+  [ "$status" -ne 0 ]
+  [ ! -e harness/.out/credentials.json ]
+  [ "$output" = 'unknown E2E_TARGET "SaaS", expected kind or saas' ]
+}
+
 kind_up() {
   stub kubectl "if [ \"\${*: -3}\" = 'apply -f -' ]; then cat >> $PWD/applied.yaml; fi"
   printf '#!/usr/bin/env bash\necho "bootstrap $*" >> "%s"\n%s\n' "$CALLS" "$1" > harness/bootstrap.sh

@@ -19,6 +19,14 @@ credentials() {
   printf 'DOCUMENSO_URL=%s\nDOCUMENSO_TOKEN=%s\n' "$3" "$1" > .out/documenso.env
 }
 
+case "${E2E_TARGET:-kind}" in
+  kind | saas) ;;
+  *)
+    echo "unknown E2E_TARGET \"$E2E_TARGET\", expected kind or saas" >&2
+    exit 1
+    ;;
+esac
+
 mkdir -p .out
 if ! kind get clusters | grep -qx "$CLUSTER"; then
   kind create cluster --name "$CLUSTER" --image "$KIND_NODE_IMAGE" --config kind.yaml
