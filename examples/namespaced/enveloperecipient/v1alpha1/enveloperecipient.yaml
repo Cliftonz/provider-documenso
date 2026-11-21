@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 The provider-documenso authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+apiVersion: folder.documenso.m.clifton.quest/v1alpha1
+kind: Folder
+metadata:
+  name: example-enveloperecipient-folder
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: enveloperecipient/v1alpha1/enveloperecipient
+    uptest.upbound.io/pre-delete-hook: 'testhooks/enveloperecipient-api.sh updated || exit 1'
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    name: example-enveloperecipient-folder
+    type: TEMPLATE
+---
+apiVersion: envelope.documenso.m.clifton.quest/v1alpha1
+kind: Envelope
+metadata:
+  name: example-enveloperecipient-envelope
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: enveloperecipient/v1alpha1/enveloperecipient
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    title: example-enveloperecipient-envelope
+    folderIdRef:
+      name: example-enveloperecipient-folder
+---
+apiVersion: enveloperecipient.documenso.m.clifton.quest/v1alpha1
+kind: EnvelopeRecipient
+metadata:
+  name: example-enveloperecipient
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: enveloperecipient/v1alpha1/enveloperecipient
+    uptest.upbound.io/post-assert-hook: 'testhooks/enveloperecipient-api.sh'
+    uptest.upbound.io/post-delete-hook: 'testhooks/enveloperecipient-api.sh deleted || exit 1'
+    uptest.upbound.io/update-parameter: '{"name":"updated by uptest"}'
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    envelopeIdRef:
+      name: example-enveloperecipient-envelope
+    email: signer@example.com
+    name: managed by provider-documenso
+    role: SIGNER
