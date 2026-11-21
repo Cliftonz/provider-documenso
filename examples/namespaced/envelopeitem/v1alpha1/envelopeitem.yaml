@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 The provider-documenso authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: example-envelopeitem-pdf
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: envelopeitem/v1alpha1/envelopeitem
+type: Opaque
+data:
+  example.pdf: JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSA+PgplbmRvYmoKeHJlZgowIDQKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDQgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjE4NgolJUVPRgo=
+---
+apiVersion: folder.documenso.m.clifton.quest/v1alpha1
+kind: Folder
+metadata:
+  name: example-envelopeitem-folder
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: envelopeitem/v1alpha1/envelopeitem
+    uptest.upbound.io/pre-delete-hook: 'testhooks/envelopeitem-api.sh updated || exit 1'
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    name: example-envelopeitem-folder
+    type: TEMPLATE
+---
+apiVersion: envelope.documenso.m.clifton.quest/v1alpha1
+kind: Envelope
+metadata:
+  name: example-envelopeitem-envelope
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: envelopeitem/v1alpha1/envelopeitem
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    title: example-envelopeitem-envelope
+    folderIdRef:
+      name: example-envelopeitem-folder
+---
+apiVersion: envelopeitem.documenso.m.clifton.quest/v1alpha1
+kind: EnvelopeItem
+metadata:
+  name: example-envelopeitem
+  namespace: default
+  annotations:
+    meta.upbound.io/example-id: envelopeitem/v1alpha1/envelopeitem
+    uptest.upbound.io/post-assert-hook: 'testhooks/envelopeitem-api.sh'
+    uptest.upbound.io/post-delete-hook: 'testhooks/envelopeitem-api.sh deleted || exit 1'
+    uptest.upbound.io/update-parameter: '{"title":"updated by uptest"}'
+spec:
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    envelopeIdRef:
+      name: example-envelopeitem-envelope
+    fileSecretRef:
+      name: example-envelopeitem-pdf
+      key: example.pdf
