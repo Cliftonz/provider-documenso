@@ -5,8 +5,13 @@
 
 set -euo pipefail
 
+state="${TMPDIR:-/tmp}/documenso-e2e-$(basename "$0" .sh).json"
 CREATED='. != null'
 DELETED='. == null'
+
+at() {
+  jq -r ".$1" "$state"
+}
 
 get() {
   local response status
@@ -23,6 +28,7 @@ get() {
 assert_api() {
   case "${1:-created}" in
     created)
+      ${KUBECTL} -n default get "$MR" -o json | jq .status.atProvider > "$state"
       object | jq -e "$CREATED"
       ;;
     updated)

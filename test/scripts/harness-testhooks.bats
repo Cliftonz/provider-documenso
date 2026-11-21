@@ -30,6 +30,17 @@ api_returns() {
   grep -q 'curl .*-H Authorization: api_tok http://h/api/v2/folder/x$' "$CALLS"
 }
 
+@test "created hook snapshots the MR's atProvider so later phases can read it with at" {
+  stub kubectl 'echo "{\"status\":{\"atProvider\":{\"id\":\"f1\"}}}"'
+  echo 'echo "at id: $(at id)"' >> x-api.sh
+  api_returns 200 '{"name":"a"}'
+  TMPDIR="$BATS_TEST_TMPDIR" KUBECTL=kubectl DOCUMENSO_URL=http://h DOCUMENSO_TOKEN=api_tok run bash x-api.sh
+  [ "$status" -eq 0 ]
+  [ "${lines[-1]}" = 'at id: f1' ]
+  [ "$(jq -c . "$BATS_TEST_TMPDIR/documenso-e2e-x-api.json")" = '{"id":"f1"}' ]
+  grep -qx 'kubectl -n default get folder.folder.documenso.m.clifton.quest/x -o json' "$CALLS"
+}
+
 @test "hook fails when the API object does not match" {
   api_returns 200 '{"name":"a"}'
   KUBECTL=kubectl DOCUMENSO_URL=http://h DOCUMENSO_TOKEN=api_tok run bash x-api.sh updated
