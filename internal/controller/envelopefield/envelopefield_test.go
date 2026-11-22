@@ -407,3 +407,31 @@ func encode(t *testing.T, v any) string {
 	}
 	return string(b)
 }
+
+func TestUpdateReflectsTheResponseInStatus(t *testing.T) {
+	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
+	fp := fullSpec()
+	fp.PositionX, fp.PositionY = 20, 31.5
+	fp.FieldMeta.Label = ptr("Renamed")
+	cr := observed(fp)
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	want := v1alpha1.EnvelopeFieldObservation{
+		ID:             fieldID,
+		EnvelopeID:     envelopeID,
+		EnvelopeItemID: itemID,
+		RecipientID:    1,
+		Type:           "TEXT",
+		SecondaryID:    "cmwqsshuz0006t12s0y1v190m",
+		Page:           1,
+		PositionX:      20,
+		PositionY:      31.5,
+		Width:          25,
+		Height:         4,
+		FieldMeta:      &v1alpha1.FieldMeta{Label: ptr("Renamed")},
+	}
+	if !reflect.DeepEqual(cr.Status.AtProvider, want) {
+		t.Errorf("atProvider\n got: %s\nwant: %s", encode(t, cr.Status.AtProvider), encode(t, want))
+	}
+}

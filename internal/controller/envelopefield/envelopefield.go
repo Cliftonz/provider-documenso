@@ -34,6 +34,12 @@ type wireField struct {
 	Height    float64 `json:"height,string"`
 }
 
+func (f wireField) observation() v1alpha1.EnvelopeFieldObservation {
+	o := f.EnvelopeFieldObservation
+	o.PositionX, o.PositionY, o.Width, o.Height = f.PositionX, f.PositionY, f.Width, f.Height
+	return o
+}
+
 type placement struct {
 	EnvelopeItemID string              `json:"envelopeItemId,omitempty"`
 	Page           int                 `json:"page"`
@@ -67,8 +73,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	if err := json.Unmarshal(resp.Body, &f); err != nil {
 		return managed.ExternalObservation{}, err
 	}
-	o := f.EnvelopeFieldObservation
-	o.PositionX, o.PositionY, o.Width, o.Height = f.PositionX, f.PositionY, f.Width, f.Height
+	o := f.observation()
 	remote := kit.MustConvert[placement](o)
 	fp := &cr.Spec.ForProvider
 	lateInitialized := kit.LateInitialize(fp, kit.MustConvert[v1alpha1.EnvelopeFieldParameters](remote))
@@ -161,7 +166,17 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeField) (mana
 	if err != nil {
 		return managed.ExternalUpdate{}, err
 	}
-	return managed.ExternalUpdate{}, kit.CheckStatus(fmt.Sprintf("update envelope field %d", id), resp)
+	if err := kit.CheckStatus(fmt.Sprintf("update envelope field %d", id), resp); err != nil {
+		return managed.ExternalUpdate{}, err
+	}
+	var updated struct {
+		Data []wireField `json:"data"`
+	}
+	if err := json.Unmarshal(resp.Body, &updated); err != nil {
+		return managed.ExternalUpdate{}, err
+	}
+	cr.Status.AtProvider = updated.Data[0].observation()
+	return managed.ExternalUpdate{}, nil
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.EnvelopeField) (managed.ExternalDelete, error) {
