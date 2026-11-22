@@ -32,6 +32,7 @@ const (
 	notFoundJSON  = `{"message":"Field not found","code":"INTERNAL_SERVER_ERROR","data":{"code":"NOT_FOUND","httpStatus":404}}`
 	serverErrJSON = `{"message":"boom"}`
 	typeKey       = "type"
+	textType      = "TEXT"
 )
 
 type request struct {
@@ -101,7 +102,7 @@ func minimalSpec() v1alpha1.EnvelopeFieldParameters {
 	return v1alpha1.EnvelopeFieldParameters{
 		EnvelopeID:  envelopeID,
 		RecipientID: "1",
-		Type:        "TEXT",
+		Type:        textType,
 		Page:        1,
 		PositionX:   12.345,
 		PositionY:   30,
@@ -194,7 +195,7 @@ func TestObserveExistingFieldLateInitializesItemAndMetaDefaults(t *testing.T) {
 		EnvelopeID:     envelopeID,
 		EnvelopeItemID: itemID,
 		RecipientID:    1,
-		Type:           "TEXT",
+		Type:           textType,
 		SecondaryID:    "cmwqsshuz0006t12s0y1v190m",
 		Page:           1,
 		PositionX:      12.345,
@@ -272,7 +273,7 @@ func TestCreatePostsOneFieldWithDerivedMetaTypeAndSetsExternalName(t *testing.T)
 		Body: map[string]any{
 			"envelopeId": envelopeID,
 			"data": []any{map[string]any{
-				typeKey:          "TEXT",
+				typeKey:          textType,
 				"fieldMeta":      map[string]any{typeKey: "text", "label": "Company", "required": true},
 				"recipientId":    float64(1),
 				"envelopeItemId": itemID,
@@ -346,7 +347,7 @@ func TestUpdatePostsPlacementAndMetaWithoutRecipient(t *testing.T) {
 			"envelopeId": envelopeID,
 			"data": []any{map[string]any{
 				"id":    float64(fieldID),
-				typeKey: "TEXT",
+				typeKey: textType,
 				"fieldMeta": map[string]any{
 					typeKey:       "text",
 					"label":       "Renamed",
@@ -422,7 +423,7 @@ func TestUpdateReflectsTheResponseInStatus(t *testing.T) {
 		EnvelopeID:     envelopeID,
 		EnvelopeItemID: itemID,
 		RecipientID:    1,
-		Type:           "TEXT",
+		Type:           textType,
 		SecondaryID:    "cmwqsshuz0006t12s0y1v190m",
 		Page:           1,
 		PositionX:      20,
