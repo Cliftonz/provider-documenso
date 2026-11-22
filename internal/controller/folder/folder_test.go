@@ -277,6 +277,19 @@ func TestUpdatePostsMutableFields(t *testing.T) {
 	})
 }
 
+func TestUpdateSetsAtProviderFromResponse(t *testing.T) {
+	api := &fakeAPI{status: http.StatusOK, responses: []string{`{"id":"fld_1","name":"Invoices","userId":3,"teamId":7,"parentId":null,"pinned":true,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-03T00:00:00.000Z","visibility":"ADMIN","type":"DOCUMENT"}`}}
+	cr := newFolder(folderID, v1alpha1.FolderParameters{Name: "Invoices", Type: ptr("DOCUMENT"), Visibility: ptr("ADMIN"), Pinned: ptr(true)})
+	cr.Status.AtProvider = v1alpha1.FolderObservation{ID: folderID, Name: folderName, ParentID: ptr("fld_parent"), Type: "DOCUMENT", Visibility: "EVERYONE", UserID: 3, TeamID: 7, CreatedAt: "2026-11-01T00:00:00.000Z", UpdatedAt: "2026-11-02T00:00:00.000Z"}
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	want := v1alpha1.FolderObservation{ID: folderID, Name: "Invoices", Type: "DOCUMENT", Visibility: "ADMIN", Pinned: true, UserID: 3, TeamID: 7, CreatedAt: "2026-11-01T00:00:00.000Z", UpdatedAt: "2026-11-03T00:00:00.000Z"}
+	if !reflect.DeepEqual(cr.Status.AtProvider, want) {
+		t.Errorf("atProvider = %+v, want %+v", cr.Status.AtProvider, want)
+	}
+}
+
 func TestUpdateWithoutParentMovesFolderToRoot(t *testing.T) {
 	api := &fakeAPI{status: http.StatusOK, responses: []string{contractsJSON}}
 	cr := newFolder(folderID, v1alpha1.FolderParameters{Name: folderName, Type: ptr("DOCUMENT"), Visibility: ptr("EVERYONE"), Pinned: ptr(false)})

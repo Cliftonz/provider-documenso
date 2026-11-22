@@ -7,6 +7,7 @@ package folder
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
@@ -107,7 +108,10 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.Folder) (managed.Ext
 	if err != nil {
 		return managed.ExternalUpdate{}, err
 	}
-	return managed.ExternalUpdate{}, kit.CheckStatus(fmt.Sprintf("update folder %q", id), resp)
+	if err := kit.CheckStatus(fmt.Sprintf("update folder %q", id), resp); err != nil {
+		return managed.ExternalUpdate{}, err
+	}
+	return managed.ExternalUpdate{}, json.Unmarshal(resp.Body, &cr.Status.AtProvider)
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.Folder) (managed.ExternalDelete, error) {
