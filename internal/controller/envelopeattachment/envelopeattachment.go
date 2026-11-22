@@ -82,7 +82,12 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeAttachment) 
 	if err != nil {
 		return managed.ExternalUpdate{}, err
 	}
-	return managed.ExternalUpdate{}, kit.CheckStatus(fmt.Sprintf("update attachment %q", id), resp)
+	if err := kit.CheckStatus(fmt.Sprintf("update attachment %q", id), resp); err != nil {
+		return managed.ExternalUpdate{}, err
+	}
+	cr.Status.AtProvider.Label = body.Data.Label
+	cr.Status.AtProvider.URL = body.Data.Data
+	return managed.ExternalUpdate{}, nil
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.EnvelopeAttachment) (managed.ExternalDelete, error) {

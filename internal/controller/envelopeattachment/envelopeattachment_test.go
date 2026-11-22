@@ -220,6 +220,18 @@ func TestUpdatePostsLabelAndURL(t *testing.T) {
 	})
 }
 
+func TestUpdateReflectsSentValuesInStatus(t *testing.T) {
+	api := &fakeAPI{status: http.StatusOK, responses: []string{`{"success":true}`}}
+	cr := newAttachment(attachmentID, params())
+	cr.Status.AtProvider = v1alpha1.EnvelopeAttachmentObservation{ID: attachmentID, Label: "stale", URL: "https://example.com/stale"}
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if got := cr.Status.AtProvider; got.Label != label || got.URL != termsURL {
+		t.Errorf("atProvider label, url = %q, %q, want %q, %q", got.Label, got.URL, label, termsURL)
+	}
+}
+
 func TestUpdateRejectedIsAnError(t *testing.T) {
 	api := &fakeAPI{status: http.StatusBadRequest, responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Update(t.Context(), newAttachment(attachmentID, params()))
