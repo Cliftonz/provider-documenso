@@ -21,3 +21,23 @@ SPDX-License-Identifier: Apache-2.0
 11. Daily spec tracking follows https://app.documenso.com/api/v2/openapi.json.
 12. Codegen runs via WSL on Windows dev boxes.
 13. One commit per behavior on main.
+
+## 2026-11-20
+
+14. The spec-tracking branch is named by the UTC fetch date.
+
+## 2026-11-21
+
+15. Trailing slashes on the credentials url are trimmed before /api/v2 is appended.
+16. The e2e harness fails on an unknown E2E_TARGET.
+17. An unset Folder.parentId or Envelope.folderId means the root folder; neither is late-initialized.
+18. Documented Documenso API string limits are modelled on the CRDs.
+19. The Envelope spec is the core fields plus the scalar document meta and emailSettings.
+20. Envelope Update always sends both auth lists; dateFormat keeps its enum.
+21. EnvelopeRecipient status excludes the signing token.
+22. The EnvelopeItem spec has envelopeId, fileSecretRef (create-only; the key is the filename), and optional title and order.
+23. EnvelopeField fieldMeta is one flat struct; the meta type is derived from the field type.
+24. EnvelopeItem.order is enforced only when set.
+25. Numeric fields are float64, with CRDs generated using allowDangerousTypes.
+26. CEL forbids fieldMeta on FREE_SIGNATURE and requires id and checked on RADIO and CHECKBOX values.
+27. Commits use `git commit -- <paths>`. A shared hook helper snapshots atProvider for the uptest hooks.
