@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
 	"github.com/Cliftonz/provider-documenso/apis/folder/v1alpha1"
+	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
 func apiServer(t *testing.T) client.Client {
@@ -53,19 +54,15 @@ func folder(name string, p v1alpha1.FolderParameters) *v1alpha1.Folder {
 	}
 }
 
-func ptr[T any](v T) *T {
-	return &v
-}
-
 func TestFolderValidation(t *testing.T) {
 	kube := apiServer(t)
 
 	t.Run("type is immutable", func(t *testing.T) {
-		f := folder("immutable-type", v1alpha1.FolderParameters{Name: "Contracts", Type: ptr("DOCUMENT")})
+		f := folder("immutable-type", v1alpha1.FolderParameters{Name: "Contracts", Type: testkit.Ptr("DOCUMENT")})
 		if err := kube.Create(t.Context(), f); err != nil {
 			t.Fatal(err)
 		}
-		f.Spec.ForProvider.Type = ptr("TEMPLATE")
+		f.Spec.ForProvider.Type = testkit.Ptr("TEMPLATE")
 		err := kube.Update(t.Context(), f)
 		if err == nil || !strings.Contains(err.Error(), "type is immutable") {
 			t.Errorf("update error = %v, want type is immutable", err)
@@ -73,7 +70,7 @@ func TestFolderValidation(t *testing.T) {
 	})
 
 	t.Run("type cannot be removed once set", func(t *testing.T) {
-		f := folder("removed-type", v1alpha1.FolderParameters{Name: "Contracts", Type: ptr("DOCUMENT")})
+		f := folder("removed-type", v1alpha1.FolderParameters{Name: "Contracts", Type: testkit.Ptr("DOCUMENT")})
 		if err := kube.Create(t.Context(), f); err != nil {
 			t.Fatal(err)
 		}
@@ -89,21 +86,21 @@ func TestFolderValidation(t *testing.T) {
 		if err := kube.Create(t.Context(), f); err != nil {
 			t.Fatal(err)
 		}
-		f.Spec.ForProvider.Type = ptr("DOCUMENT")
+		f.Spec.ForProvider.Type = testkit.Ptr("DOCUMENT")
 		if err := kube.Update(t.Context(), f); err != nil {
 			t.Errorf("update error = %v, want none", err)
 		}
 	})
 
 	t.Run("type must be DOCUMENT or TEMPLATE", func(t *testing.T) {
-		err := kube.Create(t.Context(), folder("bad-type", v1alpha1.FolderParameters{Name: "Contracts", Type: ptr("ENVELOPE")}))
+		err := kube.Create(t.Context(), folder("bad-type", v1alpha1.FolderParameters{Name: "Contracts", Type: testkit.Ptr("ENVELOPE")}))
 		if err == nil || !strings.Contains(err.Error(), `Unsupported value: "ENVELOPE"`) {
 			t.Errorf("create error = %v, want unsupported type", err)
 		}
 	})
 
 	t.Run("visibility must be a known visibility", func(t *testing.T) {
-		err := kube.Create(t.Context(), folder("bad-visibility", v1alpha1.FolderParameters{Name: "Contracts", Visibility: ptr("NOBODY")}))
+		err := kube.Create(t.Context(), folder("bad-visibility", v1alpha1.FolderParameters{Name: "Contracts", Visibility: testkit.Ptr("NOBODY")}))
 		if err == nil || !strings.Contains(err.Error(), `Unsupported value: "NOBODY"`) {
 			t.Errorf("create error = %v, want unsupported visibility", err)
 		}
@@ -126,10 +123,10 @@ func TestFolderValidation(t *testing.T) {
 	t.Run("a fully specified folder is accepted", func(t *testing.T) {
 		f := folder("valid", v1alpha1.FolderParameters{
 			Name:       "Contracts",
-			ParentID:   ptr(parentFolderID),
-			Type:       ptr("TEMPLATE"),
-			Visibility: ptr("MANAGER_AND_ABOVE"),
-			Pinned:     ptr(true),
+			ParentID:   testkit.Ptr(parentFolderID),
+			Type:       testkit.Ptr("TEMPLATE"),
+			Visibility: testkit.Ptr("MANAGER_AND_ABOVE"),
+			Pinned:     testkit.Ptr(true),
 		})
 		if err := kube.Create(t.Context(), f); err != nil {
 			t.Errorf("create error = %v, want none", err)

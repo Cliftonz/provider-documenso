@@ -23,6 +23,7 @@ import (
 
 	"github.com/Cliftonz/provider-documenso/apis/v1beta1"
 	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
+	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
 const accountAuth = "ACCOUNT"
@@ -119,8 +120,6 @@ func TestConnectHandsAuthenticatedClientToExternal(t *testing.T) {
 	}
 }
 
-func ptr[T any](v T) *T { return &v }
-
 func encode(t *testing.T, v any) string {
 	t.Helper()
 	b, err := json.Marshal(v)
@@ -140,13 +139,13 @@ func TestValueOfNilIsZero(t *testing.T) {
 }
 
 func TestValueOfPointerIsPointee(t *testing.T) {
-	if got := Value(ptr("x")); got != "x" {
+	if got := Value(testkit.Ptr("x")); got != "x" {
 		t.Errorf("Value(&x) = %q, want x", got)
 	}
 }
 
 func TestNullableOfNilOrBlankIsNull(t *testing.T) {
-	for _, s := range []*string{nil, ptr("")} {
+	for _, s := range []*string{nil, testkit.Ptr("")} {
 		if got := NullableOf[string](s); !got.IsNull() {
 			t.Errorf("NullableOf(%v) = %v, want explicit null", s, got)
 		}
@@ -154,7 +153,7 @@ func TestNullableOfNilOrBlankIsNull(t *testing.T) {
 }
 
 func TestNullableOfValueIsValue(t *testing.T) {
-	if got := encode(t, NullableOf[string](ptr("fld_1"))); got != `"fld_1"` {
+	if got := encode(t, NullableOf[string](testkit.Ptr("fld_1"))); got != `"fld_1"` {
 		t.Errorf("NullableOf(fld_1) = %s, want \"fld_1\"", got)
 	}
 }
@@ -207,19 +206,19 @@ type email struct {
 
 func TestMustConvertMapsMatchingJSONFields(t *testing.T) {
 	got := MustConvert[settings](map[string]any{"subject": "Sign", "auth": []string{accountAuth}, "id": "x", "email": map[string]bool{"signed": false}})
-	want := settings{Subject: ptr("Sign"), Auth: []string{accountAuth}, Email: &email{Signed: ptr(false)}}
+	want := settings{Subject: testkit.Ptr("Sign"), Auth: []string{accountAuth}, Email: &email{Signed: testkit.Ptr(false)}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("MustConvert = %s, want %s", encode(t, got), encode(t, want))
 	}
 }
 
 func TestLateInitializeFillsOnlyUnsetFields(t *testing.T) {
-	spec := settings{Subject: ptr("Mine"), Email: &email{Signed: ptr(true)}}
-	observed := settings{Subject: ptr("Theirs"), Auth: []string{accountAuth}, Email: &email{Signed: ptr(false), Removed: ptr(false)}}
+	spec := settings{Subject: testkit.Ptr("Mine"), Email: &email{Signed: testkit.Ptr(true)}}
+	observed := settings{Subject: testkit.Ptr("Theirs"), Auth: []string{accountAuth}, Email: &email{Signed: testkit.Ptr(false), Removed: testkit.Ptr(false)}}
 	if !LateInitialize(&spec, observed) {
 		t.Error("LateInitialize = false, want true")
 	}
-	want := settings{Subject: ptr("Mine"), Auth: []string{accountAuth}, Email: &email{Signed: ptr(true), Removed: ptr(false)}}
+	want := settings{Subject: testkit.Ptr("Mine"), Auth: []string{accountAuth}, Email: &email{Signed: testkit.Ptr(true), Removed: testkit.Ptr(false)}}
 	if !reflect.DeepEqual(spec, want) {
 		t.Errorf("spec = %s, want %s", encode(t, spec), encode(t, want))
 	}
@@ -229,8 +228,8 @@ func TestLateInitializeFillsOnlyUnsetFields(t *testing.T) {
 }
 
 func TestLateInitializeReportsNoChangeWhenNothingIsUnset(t *testing.T) {
-	spec := settings{Subject: ptr("Mine"), Auth: []string{accountAuth}}
-	if LateInitialize(&spec, settings{Subject: ptr("Theirs")}) {
+	spec := settings{Subject: testkit.Ptr("Mine"), Auth: []string{accountAuth}}
+	if LateInitialize(&spec, settings{Subject: testkit.Ptr("Theirs")}) {
 		t.Error("LateInitialize = true, want false")
 	}
 }
@@ -240,11 +239,11 @@ func TestSameJSONComparesEncodings(t *testing.T) {
 		a, b settings
 		want bool
 	}{
-		"Equal":         {a: settings{Subject: ptr("x")}, b: settings{Subject: ptr("x")}, want: true},
+		"Equal":         {a: settings{Subject: testkit.Ptr("x")}, b: settings{Subject: testkit.Ptr("x")}, want: true},
 		"NilAndEmpty":   {a: settings{}, b: settings{Auth: []string{}}, want: true},
-		"ValueDiffers":  {a: settings{Subject: ptr("x")}, b: settings{Subject: ptr("y")}, want: false},
-		"UnsetAndSet":   {a: settings{}, b: settings{Subject: ptr("y")}, want: false},
-		"NestedDiffers": {a: settings{Email: &email{Signed: ptr(true)}}, b: settings{Email: &email{Signed: ptr(false)}}, want: false},
+		"ValueDiffers":  {a: settings{Subject: testkit.Ptr("x")}, b: settings{Subject: testkit.Ptr("y")}, want: false},
+		"UnsetAndSet":   {a: settings{}, b: settings{Subject: testkit.Ptr("y")}, want: false},
+		"NestedDiffers": {a: settings{Email: &email{Signed: testkit.Ptr(true)}}, b: settings{Email: &email{Signed: testkit.Ptr(false)}}, want: false},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

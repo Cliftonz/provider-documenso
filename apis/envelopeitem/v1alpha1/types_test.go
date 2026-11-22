@@ -20,6 +20,7 @@ import (
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 
 	"github.com/Cliftonz/provider-documenso/apis/envelopeitem/v1alpha1"
+	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
 func apiServer(t *testing.T) client.Client {
@@ -47,10 +48,6 @@ func apiServer(t *testing.T) client.Client {
 		t.Fatal(err)
 	}
 	return kube
-}
-
-func ptr[T any](v T) *T {
-	return &v
 }
 
 func pdfRef(name, key string) xpv2.LocalSecretKeySelector {
@@ -85,15 +82,15 @@ func TestEnvelopeItemValidation(t *testing.T) {
 			want:   "at least one of envelopeId, envelopeIdRef, envelopeIdSelector is required",
 		},
 		"empty-title": {
-			params: with(func(p *v1alpha1.EnvelopeItemParameters) { p.Title = ptr("") }),
+			params: with(func(p *v1alpha1.EnvelopeItemParameters) { p.Title = testkit.Ptr("") }),
 			want:   "spec.forProvider.title: Invalid value",
 		},
 		"long-title": {
-			params: with(func(p *v1alpha1.EnvelopeItemParameters) { p.Title = ptr(strings.Repeat("t", 256)) }),
+			params: with(func(p *v1alpha1.EnvelopeItemParameters) { p.Title = testkit.Ptr(strings.Repeat("t", 256)) }),
 			want:   "spec.forProvider.title: Too long",
 		},
 		"order-zero": {
-			params: with(func(p *v1alpha1.EnvelopeItemParameters) { p.Order = ptr(0) }),
+			params: with(func(p *v1alpha1.EnvelopeItemParameters) { p.Order = testkit.Ptr(0) }),
 			want:   "spec.forProvider.order: Invalid value",
 		},
 	}
@@ -118,8 +115,8 @@ func TestEnvelopeItemValidation(t *testing.T) {
 
 	t.Run("a fully specified item at the limits is accepted", func(t *testing.T) {
 		p := with(func(p *v1alpha1.EnvelopeItemParameters) {
-			p.Title = ptr(strings.Repeat("t", 255))
-			p.Order = ptr(1)
+			p.Title = testkit.Ptr(strings.Repeat("t", 255))
+			p.Order = testkit.Ptr(1)
 		})
 		if err := kube.Create(t.Context(), item("valid", p)); err != nil {
 			t.Errorf("create error = %v, want none", err)
@@ -172,8 +169,8 @@ func TestEnvelopeItemValidation(t *testing.T) {
 		if err := kube.Create(t.Context(), cr); err != nil {
 			t.Fatal(err)
 		}
-		cr.Spec.ForProvider.Title = ptr("Renamed")
-		cr.Spec.ForProvider.Order = ptr(2)
+		cr.Spec.ForProvider.Title = testkit.Ptr("Renamed")
+		cr.Spec.ForProvider.Order = testkit.Ptr(2)
 		if err := kube.Update(t.Context(), cr); err != nil {
 			t.Errorf("update error = %v, want none", err)
 		}

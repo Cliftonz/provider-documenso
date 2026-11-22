@@ -19,6 +19,7 @@ import (
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 
 	"github.com/Cliftonz/provider-documenso/apis/enveloperecipient/v1alpha1"
+	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
 func apiServer(t *testing.T) client.Client {
@@ -65,10 +66,6 @@ func with(edit func(*v1alpha1.EnvelopeRecipientParameters)) v1alpha1.EnvelopeRec
 	return p
 }
 
-func ptr[T any](v T) *T {
-	return &v
-}
-
 func TestEnvelopeRecipientValidation(t *testing.T) {
 	kube := apiServer(t)
 
@@ -105,7 +102,7 @@ func TestEnvelopeRecipientValidation(t *testing.T) {
 			want:   "spec.forProvider.email: Too long",
 		},
 		"negative-signing-order": {
-			params: with(func(p *v1alpha1.EnvelopeRecipientParameters) { p.SigningOrder = ptr(-1) }),
+			params: with(func(p *v1alpha1.EnvelopeRecipientParameters) { p.SigningOrder = testkit.Ptr(-1) }),
 			want:   "spec.forProvider.signingOrder: Invalid value",
 		},
 	}
@@ -122,7 +119,7 @@ func TestEnvelopeRecipientValidation(t *testing.T) {
 		"limits-inclusive": with(func(p *v1alpha1.EnvelopeRecipientParameters) {
 			p.Name = strings.Repeat("n", 255)
 			p.Email = strings.Repeat("e", 242) + "@example.com"
-			p.SigningOrder = ptr(0)
+			p.SigningOrder = testkit.Ptr(0)
 		}),
 		"placeholder-email": with(func(p *v1alpha1.EnvelopeRecipientParameters) { p.Email = "" }),
 		"envelope-ref": with(func(p *v1alpha1.EnvelopeRecipientParameters) {
@@ -135,7 +132,7 @@ func TestEnvelopeRecipientValidation(t *testing.T) {
 		}),
 		"fully-specified": with(func(p *v1alpha1.EnvelopeRecipientParameters) {
 			p.Role = "APPROVER"
-			p.SigningOrder = ptr(3)
+			p.SigningOrder = testkit.Ptr(3)
 			p.AccessAuth = []string{"ACCOUNT", "TWO_FACTOR_AUTH"}
 			p.ActionAuth = []string{"ACCOUNT", "PASSKEY", "TWO_FACTOR_AUTH", "PASSWORD", "EXPLICIT_NONE"}
 		}),

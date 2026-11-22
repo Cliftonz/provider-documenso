@@ -5,10 +5,7 @@
 package enveloperecipient
 
 import (
-	"encoding/json"
-	"io"
 	"net/http"
-	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
@@ -19,7 +16,7 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 
 	"github.com/Cliftonz/provider-documenso/apis/enveloperecipient/v1alpha1"
-	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
+	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
 const (
@@ -36,44 +33,8 @@ const (
 	accountAuth   = "ACCOUNT"
 )
 
-type request struct {
-	Method string
-	Path   string
-	Body   map[string]any
-}
-
-type fakeAPI struct {
-	status    int
-	responses []string
-	received  []request
-}
-
-func connectTo(t *testing.T, api *fakeAPI) *external {
-	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got := request{Method: r.Method, Path: r.URL.Path}
-		raw, err := io.ReadAll(r.Body)
-		if err != nil {
-			t.Error(err)
-		}
-		if len(raw) > 0 {
-			if err := json.Unmarshal(raw, &got.Body); err != nil {
-				t.Error(err)
-			}
-		}
-		api.received = append(api.received, got)
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(api.status)
-		if _, err := io.WriteString(w, api.responses[len(api.received)-1]); err != nil {
-			t.Error(err)
-		}
-	}))
-	t.Cleanup(srv.Close)
-	c, err := documenso.NewClientWithResponses(srv.URL + "/api/v2")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &external{client: c}
+func connectTo(t *testing.T, api *testkit.API) *external {
+	return &external{client: testkit.Connect(t, api)}
 }
 
 func newRecipient(externalName string, fp v1alpha1.EnvelopeRecipientParameters) *v1alpha1.EnvelopeRecipient {
@@ -88,24 +49,13 @@ func observed(fp v1alpha1.EnvelopeRecipientParameters) *v1alpha1.EnvelopeRecipie
 	return cr
 }
 
-func ptr[T any](v T) *T {
-	return &v
-}
-
-func assertReceived(t *testing.T, api *fakeAPI, want ...request) {
-	t.Helper()
-	if !reflect.DeepEqual(api.received, want) {
-		t.Errorf("received requests\n got: %#v\nwant: %#v", api.received, want)
-	}
-}
-
 func signerSpec() v1alpha1.EnvelopeRecipientParameters {
 	return v1alpha1.EnvelopeRecipientParameters{
 		EnvelopeID:   envelopeID,
 		Email:        signerEmail,
 		Name:         signerName,
 		Role:         approverRole,
-		SigningOrder: ptr(5),
+		SigningOrder: testkit.Ptr(5),
 		AccessAuth:   []string{accountAuth},
 	}
 }
@@ -115,7 +65,7 @@ func minimalSpec() v1alpha1.EnvelopeRecipientParameters {
 }
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
-	api := &fakeAPI{}
+	api := &testkit.API{}
 	got, err := connectTo(t, api).Observe(t.Context(), newRecipient("", minimalSpec()))
 	if err != nil {
 		t.Fatal(err)
@@ -123,20 +73,20 @@ func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 	if !reflect.DeepEqual(got, managed.ExternalObservation{}) {
 		t.Errorf("observation = %+v, want resource not to exist", got)
 	}
-	assertReceived(t, api)
+	testkit.AssertReceived(t, api)
 }
 
 func TestObserveNonNumericExternalNameIsAnError(t *testing.T) {
-	api := &fakeAPI{}
+	api := &testkit.API{}
 	_, err := connectTo(t, api).Observe(t.Context(), newRecipient("signer", minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), `"signer"`) {
 		t.Errorf("error = %v, want an error naming the invalid external name", err)
 	}
-	assertReceived(t, api)
+	testkit.AssertReceived(t, api)
 }
 
 func TestObserveNotFoundDoesNotExist(t *testing.T) {
-	api := &fakeAPI{status: http.StatusNotFound, responses: []string{notFoundJSON}}
+	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
 	got, err := connectTo(t, api).Observe(t.Context(), newRecipient("3", minimalSpec()))
 	if err != nil {
 		t.Fatal(err)
@@ -144,19 +94,19 @@ func TestObserveNotFoundDoesNotExist(t *testing.T) {
 	if !reflect.DeepEqual(got, managed.ExternalObservation{}) {
 		t.Errorf("observation = %+v, want resource not to exist", got)
 	}
-	assertReceived(t, api, request{Method: http.MethodGet, Path: "/api/v2/envelope/recipient/3"})
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/recipient/3"})
 }
 
 func TestObserveRequestsTheExactIDBeyondFloat32Precision(t *testing.T) {
-	api := &fakeAPI{status: http.StatusNotFound, responses: []string{notFoundJSON}}
+	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
 	if _, err := connectTo(t, api).Observe(t.Context(), newRecipient("16777217", minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
-	assertReceived(t, api, request{Method: http.MethodGet, Path: "/api/v2/envelope/recipient/16777217"})
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/recipient/16777217"})
 }
 
 func TestObserveServerErrorIsAnError(t *testing.T) {
-	api := &fakeAPI{status: http.StatusInternalServerError, responses: []string{serverErrJSON}}
+	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
 	_, err := connectTo(t, api).Observe(t.Context(), newRecipient("3", minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
@@ -164,7 +114,7 @@ func TestObserveServerErrorIsAnError(t *testing.T) {
 }
 
 func TestObserveExistingRecipientLateInitializesOrderAndAuth(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{signerJSON}}
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{signerJSON}}
 	cr := newRecipient("3", minimalSpec())
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
@@ -183,7 +133,7 @@ func TestObserveExistingRecipientLateInitializesOrderAndAuth(t *testing.T) {
 		Email:         signerEmail,
 		Name:          signerName,
 		Role:          approverRole,
-		SigningOrder:  ptr(5),
+		SigningOrder:  testkit.Ptr(5),
 		AccessAuth:    []string{accountAuth},
 		ActionAuth:    []string{},
 		ReadStatus:    "NOT_OPENED",
@@ -199,7 +149,7 @@ func TestObserveExistingRecipientLateInitializesOrderAndAuth(t *testing.T) {
 }
 
 func TestObserveKeepsEmptyAuthListsForClearing(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{signerJSON}}
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{signerJSON}}
 	fp := signerSpec()
 	fp.AccessAuth = []string{}
 	cr := newRecipient("3", fp)
@@ -238,7 +188,7 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 		"PlaceholderButEmailRemote":   {remote: signerJSON, spec: with(func(fp *v1alpha1.EnvelopeRecipientParameters) { fp.Email = "" }), want: false},
 		"NameDiffers":                 {remote: signerJSON, spec: with(func(fp *v1alpha1.EnvelopeRecipientParameters) { fp.Name = "Other" }), want: false},
 		"RoleDiffers":                 {remote: signerJSON, spec: with(func(fp *v1alpha1.EnvelopeRecipientParameters) { fp.Role = "SIGNER" }), want: false},
-		"SigningOrderDiffers":         {remote: signerJSON, spec: with(func(fp *v1alpha1.EnvelopeRecipientParameters) { fp.SigningOrder = ptr(1) }), want: false},
+		"SigningOrderDiffers":         {remote: signerJSON, spec: with(func(fp *v1alpha1.EnvelopeRecipientParameters) { fp.SigningOrder = testkit.Ptr(1) }), want: false},
 		"AccessAuthDiffers":           {remote: signerJSON, spec: with(func(fp *v1alpha1.EnvelopeRecipientParameters) { fp.AccessAuth = []string{"TWO_FACTOR_AUTH"} }), want: false},
 		"AccessAuthEmptyButSetRemote": {remote: signerJSON, spec: with(func(fp *v1alpha1.EnvelopeRecipientParameters) { fp.AccessAuth = []string{} }), want: false},
 		"ActionAuthSetButEmptyRemote": {remote: signerJSON, spec: with(func(fp *v1alpha1.EnvelopeRecipientParameters) { fp.ActionAuth = []string{"PASSWORD"} }), want: false},
@@ -247,7 +197,7 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			api := &fakeAPI{status: http.StatusOK, responses: []string{tc.remote}}
+			api := &testkit.API{Status: http.StatusOK, Responses: []string{tc.remote}}
 			got, err := connectTo(t, api).Observe(t.Context(), newRecipient("3", tc.spec))
 			if err != nil {
 				t.Fatal(err)
@@ -260,7 +210,7 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 }
 
 func TestCreatePostsOneRecipientAndSetsExternalName(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{createdJSON}}
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{createdJSON}}
 	fp := signerSpec()
 	fp.EnvelopeIDRef = &xpv2.NamespacedReference{Name: "nda"}
 	fp.ActionAuth = []string{"PASSWORD"}
@@ -271,7 +221,7 @@ func TestCreatePostsOneRecipientAndSetsExternalName(t *testing.T) {
 	if got := meta.GetExternalName(cr); got != "3" {
 		t.Errorf("external-name = %q, want %q", got, "3")
 	}
-	assertReceived(t, api, request{
+	testkit.AssertReceived(t, api, testkit.Request{
 		Method: http.MethodPost,
 		Path:   "/api/v2/envelope/recipient/create-many",
 		Body: map[string]any{
@@ -289,13 +239,13 @@ func TestCreatePostsOneRecipientAndSetsExternalName(t *testing.T) {
 }
 
 func TestCreatePlaceholderSendsEmptyEmail(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{createdJSON}}
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{createdJSON}}
 	fp := minimalSpec()
 	fp.Email = ""
 	if _, err := connectTo(t, api).Create(t.Context(), newRecipient("", fp)); err != nil {
 		t.Fatal(err)
 	}
-	assertReceived(t, api, request{
+	testkit.AssertReceived(t, api, testkit.Request{
 		Method: http.MethodPost,
 		Path:   "/api/v2/envelope/recipient/create-many",
 		Body: map[string]any{
@@ -306,7 +256,7 @@ func TestCreatePlaceholderSendsEmptyEmail(t *testing.T) {
 }
 
 func TestCreateRejectedIsAnError(t *testing.T) {
-	api := &fakeAPI{status: http.StatusUnauthorized, responses: []string{`{"message":"You do not have permission to set the action auth"}`}}
+	api := &testkit.API{Status: http.StatusUnauthorized, Responses: []string{`{"message":"You do not have permission to set the action auth"}`}}
 	_, err := connectTo(t, api).Create(t.Context(), newRecipient("", minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "401") {
 		t.Errorf("error = %v, want an error reporting HTTP 401", err)
@@ -314,14 +264,14 @@ func TestCreateRejectedIsAnError(t *testing.T) {
 }
 
 func TestUpdatePostsEveryMutableFieldWithEmptyAuthLists(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	fp := minimalSpec()
 	fp.Name = "Renamed"
-	fp.SigningOrder = ptr(5)
+	fp.SigningOrder = testkit.Ptr(5)
 	if _, err := connectTo(t, api).Update(t.Context(), observed(fp)); err != nil {
 		t.Fatal(err)
 	}
-	assertReceived(t, api, request{
+	testkit.AssertReceived(t, api, testkit.Request{
 		Method: http.MethodPost,
 		Path:   "/api/v2/envelope/recipient/update-many",
 		Body: map[string]any{
@@ -340,14 +290,14 @@ func TestUpdatePostsEveryMutableFieldWithEmptyAuthLists(t *testing.T) {
 }
 
 func TestUpdatePostsSetAuthLists(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	fp := minimalSpec()
 	fp.AccessAuth = []string{accountAuth}
 	fp.ActionAuth = []string{"PASSKEY"}
 	if _, err := connectTo(t, api).Update(t.Context(), observed(fp)); err != nil {
 		t.Fatal(err)
 	}
-	assertReceived(t, api, request{
+	testkit.AssertReceived(t, api, testkit.Request{
 		Method: http.MethodPost,
 		Path:   "/api/v2/envelope/recipient/update-many",
 		Body: map[string]any{
@@ -365,7 +315,7 @@ func TestUpdatePostsSetAuthLists(t *testing.T) {
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
-	api := &fakeAPI{status: http.StatusBadRequest, responses: []string{`{"message":"invalid"}`}}
+	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Update(t.Context(), observed(minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -373,22 +323,22 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 }
 
 func TestDeletePostsRecipientID(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{`{"success":true}`}}
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
-	assertReceived(t, api, request{Method: http.MethodPost, Path: "/api/v2/envelope/recipient/delete", Body: map[string]any{"recipientId": float64(recipientID)}})
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/recipient/delete", Body: map[string]any{"recipientId": float64(recipientID)}})
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &fakeAPI{status: http.StatusNotFound, responses: []string{`{"message":"Document not found"}`}}
+	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{`{"message":"Document not found"}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	api := &fakeAPI{status: http.StatusInternalServerError, responses: []string{serverErrJSON}}
+	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
 	_, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
@@ -396,7 +346,7 @@ func TestDeleteServerErrorIsAnError(t *testing.T) {
 }
 
 func TestUpdateRefreshesObservationFromResponse(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	cr := observed(minimalSpec())
 	cr.Status.AtProvider.Name = "Signer"
 	cr.Status.AtProvider.AccessAuth = []string{"ACCOUNT"}
@@ -409,7 +359,7 @@ func TestUpdateRefreshesObservationFromResponse(t *testing.T) {
 		Email:         "signer@example.com",
 		Name:          "Renamed",
 		Role:          "APPROVER",
-		SigningOrder:  ptr(5),
+		SigningOrder:  testkit.Ptr(5),
 		AccessAuth:    []string{},
 		ActionAuth:    []string{},
 		ReadStatus:    "NOT_OPENED",

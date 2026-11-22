@@ -18,6 +18,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
 	"github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1"
+	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
 func apiServer(t *testing.T) client.Client {
@@ -54,10 +55,6 @@ func envelope(name string, p v1alpha1.EnvelopeParameters) *v1alpha1.Envelope {
 	}
 }
 
-func ptr[T any](v T) *T {
-	return &v
-}
-
 func TestEnvelopeValidation(t *testing.T) {
 	kube := apiServer(t)
 
@@ -66,7 +63,7 @@ func TestEnvelopeValidation(t *testing.T) {
 		want   string
 	}{
 		"bad-visibility": {
-			params: v1alpha1.EnvelopeParameters{Title: "NDA", Visibility: ptr("NOBODY")},
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Visibility: testkit.Ptr("NOBODY")},
 			want:   `Unsupported value: "NOBODY"`,
 		},
 		"bad-global-access-auth": {
@@ -78,23 +75,23 @@ func TestEnvelopeValidation(t *testing.T) {
 			want:   `Unsupported value: "EXPLICIT_NONE"`,
 		},
 		"bad-template-type": {
-			params: v1alpha1.EnvelopeParameters{Title: "NDA", TemplateType: ptr("SHARED")},
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", TemplateType: testkit.Ptr("SHARED")},
 			want:   `Unsupported value: "SHARED"`,
 		},
 		"bad-date-format": {
-			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{DateFormat: ptr("yyyy")}},
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{DateFormat: testkit.Ptr("yyyy")}},
 			want:   `Unsupported value: "yyyy"`,
 		},
 		"bad-distribution-method": {
-			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{DistributionMethod: ptr("SMS")}},
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{DistributionMethod: testkit.Ptr("SMS")}},
 			want:   `Unsupported value: "SMS"`,
 		},
 		"bad-signing-order": {
-			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{SigningOrder: ptr("RANDOM")}},
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{SigningOrder: testkit.Ptr("RANDOM")}},
 			want:   `Unsupported value: "RANDOM"`,
 		},
 		"bad-language": {
-			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{Language: ptr("xx")}},
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{Language: testkit.Ptr("xx")}},
 			want:   `Unsupported value: "xx"`,
 		},
 		"empty-title": {
@@ -106,15 +103,15 @@ func TestEnvelopeValidation(t *testing.T) {
 			want:   "spec.forProvider.title: Too long",
 		},
 		"long-external-id": {
-			params: v1alpha1.EnvelopeParameters{Title: "NDA", ExternalID: ptr(strings.Repeat("e", 256))},
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", ExternalID: testkit.Ptr(strings.Repeat("e", 256))},
 			want:   "spec.forProvider.externalId: Too long",
 		},
 		"long-subject": {
-			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{Subject: ptr(strings.Repeat("s", 255))}},
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{Subject: testkit.Ptr(strings.Repeat("s", 255))}},
 			want:   "spec.forProvider.meta.subject: Too long",
 		},
 		"long-message": {
-			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{Message: ptr(strings.Repeat("m", 5001))}},
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{Message: testkit.Ptr(strings.Repeat("m", 5001))}},
 			want:   "spec.forProvider.meta.message: Too long",
 		},
 	}
@@ -130,10 +127,10 @@ func TestEnvelopeValidation(t *testing.T) {
 	t.Run("length limits are inclusive", func(t *testing.T) {
 		e := envelope("at-limits", v1alpha1.EnvelopeParameters{
 			Title:      strings.Repeat("t", 255),
-			ExternalID: ptr(strings.Repeat("e", 255)),
+			ExternalID: testkit.Ptr(strings.Repeat("e", 255)),
 			Meta: &v1alpha1.EnvelopeMeta{
-				Subject: ptr(strings.Repeat("s", 254)),
-				Message: ptr(strings.Repeat("m", 5000)),
+				Subject: testkit.Ptr(strings.Repeat("s", 254)),
+				Message: testkit.Ptr(strings.Repeat("m", 5000)),
 			},
 		})
 		if err := kube.Create(t.Context(), e); err != nil {
@@ -144,37 +141,37 @@ func TestEnvelopeValidation(t *testing.T) {
 	t.Run("a fully specified envelope is accepted", func(t *testing.T) {
 		e := envelope("valid", v1alpha1.EnvelopeParameters{
 			Title:            "NDA",
-			ExternalID:       ptr("nda-v1"),
-			Visibility:       ptr("MANAGER_AND_ABOVE"),
+			ExternalID:       testkit.Ptr("nda-v1"),
+			Visibility:       testkit.Ptr("MANAGER_AND_ABOVE"),
 			GlobalAccessAuth: []string{"ACCOUNT", "TWO_FACTOR_AUTH"},
 			GlobalActionAuth: []string{"ACCOUNT", "PASSKEY", "TWO_FACTOR_AUTH", "PASSWORD"},
-			FolderID:         ptr(templatesFolderID),
-			TemplateType:     ptr("ORGANISATION"),
+			FolderID:         testkit.Ptr(templatesFolderID),
+			TemplateType:     testkit.Ptr("ORGANISATION"),
 			Meta: &v1alpha1.EnvelopeMeta{
-				Subject:                ptr("Please sign"),
-				Message:                ptr("Thanks"),
-				Timezone:               ptr("Europe/Berlin"),
-				DateFormat:             ptr("dd/MM/yyyy"),
-				DistributionMethod:     ptr("NONE"),
-				SigningOrder:           ptr("SEQUENTIAL"),
-				AllowDictateNextSigner: ptr(true),
-				RedirectURL:            ptr("https://example.com/done"),
-				Language:               ptr("pt-BR"),
-				TypedSignatureEnabled:  ptr(true),
-				UploadSignatureEnabled: ptr(false),
-				DrawSignatureEnabled:   ptr(true),
-				EmailID:                ptr("email_1"),
-				EmailReplyTo:           ptr("legal@example.com"),
+				Subject:                testkit.Ptr("Please sign"),
+				Message:                testkit.Ptr("Thanks"),
+				Timezone:               testkit.Ptr("Europe/Berlin"),
+				DateFormat:             testkit.Ptr("dd/MM/yyyy"),
+				DistributionMethod:     testkit.Ptr("NONE"),
+				SigningOrder:           testkit.Ptr("SEQUENTIAL"),
+				AllowDictateNextSigner: testkit.Ptr(true),
+				RedirectURL:            testkit.Ptr("https://example.com/done"),
+				Language:               testkit.Ptr("pt-BR"),
+				TypedSignatureEnabled:  testkit.Ptr(true),
+				UploadSignatureEnabled: testkit.Ptr(false),
+				DrawSignatureEnabled:   testkit.Ptr(true),
+				EmailID:                testkit.Ptr("email_1"),
+				EmailReplyTo:           testkit.Ptr("legal@example.com"),
 				EmailSettings: &v1alpha1.EnvelopeEmailSettings{
-					RecipientSigningRequest: ptr(true),
-					RecipientRemoved:        ptr(false),
-					RecipientSigned:         ptr(true),
-					DocumentPending:         ptr(false),
-					DocumentCompleted:       ptr(true),
-					DocumentDeleted:         ptr(false),
-					OwnerDocumentCompleted:  ptr(true),
-					OwnerRecipientExpired:   ptr(false),
-					OwnerDocumentCreated:    ptr(true),
+					RecipientSigningRequest: testkit.Ptr(true),
+					RecipientRemoved:        testkit.Ptr(false),
+					RecipientSigned:         testkit.Ptr(true),
+					DocumentPending:         testkit.Ptr(false),
+					DocumentCompleted:       testkit.Ptr(true),
+					DocumentDeleted:         testkit.Ptr(false),
+					OwnerDocumentCompleted:  testkit.Ptr(true),
+					OwnerRecipientExpired:   testkit.Ptr(false),
+					OwnerDocumentCreated:    testkit.Ptr(true),
 				},
 			},
 		})
@@ -191,7 +188,7 @@ func TestEnvelopeValidation(t *testing.T) {
 			"yyyy-MM-dd HH:mm", "yy-MM-dd hh:mm a", "yy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss", "MMMM dd, yyyy hh:mm a",
 			"MMMM dd, yyyy HH:mm", "EEEE, MMMM dd, yyyy hh:mm a", "EEEE, MMMM dd, yyyy HH:mm", "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
 		} {
-			e := envelope(fmt.Sprintf("date-format-%d", i), v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{DateFormat: ptr(f)}})
+			e := envelope(fmt.Sprintf("date-format-%d", i), v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{DateFormat: testkit.Ptr(f)}})
 			if err := kube.Create(t.Context(), e); err != nil {
 				t.Errorf("dateFormat %q: create error = %v, want none", f, err)
 			}
