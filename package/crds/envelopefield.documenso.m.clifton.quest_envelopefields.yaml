@@ -492,42 +492,19 @@ spec:
                     || has(self.fieldMeta.validationRule) || has(self.fieldMeta.numberFormat)
                     || has(self.fieldMeta.minValue) || has(self.fieldMeta.maxValue)
                     || has(self.fieldMeta.values))
-                - message: NAME fieldMeta does not support verticalAlign, fontFamily,
-                    characterLimit, letterSpacing, lineHeight, text, value, defaultValue,
-                    direction, validationLength, validationRule, numberFormat, minValue,
-                    maxValue, values
-                  rule: self.type != 'NAME' || !has(self.fieldMeta) || !(has(self.fieldMeta.verticalAlign)
-                    || has(self.fieldMeta.fontFamily) || has(self.fieldMeta.characterLimit)
-                    || has(self.fieldMeta.letterSpacing) || has(self.fieldMeta.lineHeight)
-                    || has(self.fieldMeta.text) || has(self.fieldMeta.value) || has(self.fieldMeta.defaultValue)
+                - message: NAME, EMAIL and DATE fieldMeta do not support verticalAlign,
+                    fontFamily, characterLimit, letterSpacing, lineHeight, text, value,
+                    defaultValue, direction, validationLength, validationRule, numberFormat,
+                    minValue, maxValue, values
+                  rule: '!(self.type in [''NAME'', ''EMAIL'', ''DATE'']) || !has(self.fieldMeta)
+                    || !(has(self.fieldMeta.verticalAlign) || has(self.fieldMeta.fontFamily)
+                    || has(self.fieldMeta.characterLimit) || has(self.fieldMeta.letterSpacing)
+                    || has(self.fieldMeta.lineHeight) || has(self.fieldMeta.text)
+                    || has(self.fieldMeta.value) || has(self.fieldMeta.defaultValue)
                     || has(self.fieldMeta.direction) || has(self.fieldMeta.validationLength)
                     || has(self.fieldMeta.validationRule) || has(self.fieldMeta.numberFormat)
                     || has(self.fieldMeta.minValue) || has(self.fieldMeta.maxValue)
-                    || has(self.fieldMeta.values))
-                - message: EMAIL fieldMeta does not support verticalAlign, fontFamily,
-                    characterLimit, letterSpacing, lineHeight, text, value, defaultValue,
-                    direction, validationLength, validationRule, numberFormat, minValue,
-                    maxValue, values
-                  rule: self.type != 'EMAIL' || !has(self.fieldMeta) || !(has(self.fieldMeta.verticalAlign)
-                    || has(self.fieldMeta.fontFamily) || has(self.fieldMeta.characterLimit)
-                    || has(self.fieldMeta.letterSpacing) || has(self.fieldMeta.lineHeight)
-                    || has(self.fieldMeta.text) || has(self.fieldMeta.value) || has(self.fieldMeta.defaultValue)
-                    || has(self.fieldMeta.direction) || has(self.fieldMeta.validationLength)
-                    || has(self.fieldMeta.validationRule) || has(self.fieldMeta.numberFormat)
-                    || has(self.fieldMeta.minValue) || has(self.fieldMeta.maxValue)
-                    || has(self.fieldMeta.values))
-                - message: DATE fieldMeta does not support verticalAlign, fontFamily,
-                    characterLimit, letterSpacing, lineHeight, text, value, defaultValue,
-                    direction, validationLength, validationRule, numberFormat, minValue,
-                    maxValue, values
-                  rule: self.type != 'DATE' || !has(self.fieldMeta) || !(has(self.fieldMeta.verticalAlign)
-                    || has(self.fieldMeta.fontFamily) || has(self.fieldMeta.characterLimit)
-                    || has(self.fieldMeta.letterSpacing) || has(self.fieldMeta.lineHeight)
-                    || has(self.fieldMeta.text) || has(self.fieldMeta.value) || has(self.fieldMeta.defaultValue)
-                    || has(self.fieldMeta.direction) || has(self.fieldMeta.validationLength)
-                    || has(self.fieldMeta.validationRule) || has(self.fieldMeta.numberFormat)
-                    || has(self.fieldMeta.minValue) || has(self.fieldMeta.maxValue)
-                    || has(self.fieldMeta.values))
+                    || has(self.fieldMeta.values))'
                 - message: TEXT fieldMeta does not support fontFamily, value, defaultValue,
                     direction, validationLength, validationRule, numberFormat, minValue,
                     maxValue, values
@@ -579,6 +556,9 @@ spec:
                     || has(self.fieldMeta.validationLength) || has(self.fieldMeta.validationRule)
                     || has(self.fieldMeta.numberFormat) || has(self.fieldMeta.minValue)
                     || has(self.fieldMeta.maxValue))
+                - message: DROPDOWN values carry only value
+                  rule: self.type != 'DROPDOWN' || !has(self.fieldMeta) || !has(self.fieldMeta.values)
+                    || self.fieldMeta.values.all(v, !has(v.id) && !has(v.checked))
               managementPolicies:
                 default:
                 - '*'

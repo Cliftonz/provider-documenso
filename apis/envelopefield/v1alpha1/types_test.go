@@ -8,6 +8,7 @@ package v1alpha1_test
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -79,7 +80,7 @@ func withMeta(m v1alpha1.FieldMeta) v1alpha1.EnvelopeFieldParameters {
 	return with(func(p *v1alpha1.EnvelopeFieldParameters) { p.FieldMeta = &m })
 }
 
-func typedMeta(typ string, m v1alpha1.FieldMeta) v1alpha1.EnvelopeFieldParameters {
+func withTypeAndMeta(typ string, m v1alpha1.FieldMeta) v1alpha1.EnvelopeFieldParameters {
 	return with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Type, p.FieldMeta = typ, &m })
 }
 
@@ -145,16 +146,14 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 			}),
 			want: "fieldMeta is not allowed for FREE_SIGNATURE",
 		},
-		"signature-text-align":    {params: typedMeta("SIGNATURE", v1alpha1.FieldMeta{TextAlign: ptr("left")}), want: "SIGNATURE fieldMeta does not support"},
-		"initials-vertical-align": {params: typedMeta("INITIALS", v1alpha1.FieldMeta{VerticalAlign: ptr("top")}), want: "INITIALS fieldMeta does not support"},
-		"name-font-family":        {params: typedMeta("NAME", v1alpha1.FieldMeta{FontFamily: ptr("handwriting")}), want: "NAME fieldMeta does not support"},
-		"email-text":              {params: typedMeta("EMAIL", v1alpha1.FieldMeta{Text: ptr("a@b.c")}), want: "EMAIL fieldMeta does not support"},
-		"date-value":              {params: typedMeta("DATE", v1alpha1.FieldMeta{Value: ptr("2026-01-01")}), want: "DATE fieldMeta does not support"},
-		"text-values":             {params: typedMeta("TEXT", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{Value: "A"}}}), want: "TEXT fieldMeta does not support"},
-		"number-character-limit":  {params: typedMeta("NUMBER", v1alpha1.FieldMeta{CharacterLimit: ptr(4.0)}), want: "NUMBER fieldMeta does not support"},
-		"radio-validation-rule":   {params: typedMeta("RADIO", v1alpha1.FieldMeta{ValidationRule: ptr("Select at least")}), want: "RADIO fieldMeta does not support"},
-		"checkbox-default-value":  {params: typedMeta("CHECKBOX", v1alpha1.FieldMeta{DefaultValue: ptr("Yes")}), want: "CHECKBOX fieldMeta does not support"},
-		"dropdown-direction":      {params: typedMeta("DROPDOWN", v1alpha1.FieldMeta{Direction: ptr("vertical")}), want: "DROPDOWN fieldMeta does not support"},
+		"dropdown-value-with-id": {
+			params: withTypeAndMeta("DROPDOWN", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Value: "Option 1"}}}),
+			want:   "DROPDOWN values carry only value",
+		},
+		"dropdown-value-with-checked": {
+			params: withTypeAndMeta("DROPDOWN", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{Checked: ptr(false), Value: "Option 1"}}}),
+			want:   "DROPDOWN values carry only value",
+		},
 	}
 	for name, tc := range rejected {
 		t.Run(name, func(t *testing.T) {
@@ -163,6 +162,64 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 				t.Errorf("create error = %v, want it to contain %q", err, tc.want)
 			}
 		})
+	}
+
+	typeSpecificProps := []struct {
+		name string
+		meta v1alpha1.FieldMeta
+	}{
+		{"textAlign", v1alpha1.FieldMeta{TextAlign: ptr("left")}},
+		{"verticalAlign", v1alpha1.FieldMeta{VerticalAlign: ptr("top")}},
+		{"fontFamily", v1alpha1.FieldMeta{FontFamily: ptr("handwriting")}},
+		{"characterLimit", v1alpha1.FieldMeta{CharacterLimit: ptr(4.0)}},
+		{"letterSpacing", v1alpha1.FieldMeta{LetterSpacing: ptr(1.0)}},
+		{"lineHeight", v1alpha1.FieldMeta{LineHeight: ptr(1.0)}},
+		{"text", v1alpha1.FieldMeta{Text: ptr("prefilled")}},
+		{"value", v1alpha1.FieldMeta{Value: ptr("3")}},
+		{"defaultValue", v1alpha1.FieldMeta{DefaultValue: ptr("Option 1")}},
+		{"direction", v1alpha1.FieldMeta{Direction: ptr("vertical")}},
+		{"validationLength", v1alpha1.FieldMeta{ValidationLength: ptr(1.0)}},
+		{"validationRule", v1alpha1.FieldMeta{ValidationRule: ptr("Select at least")}},
+		{"numberFormat", v1alpha1.FieldMeta{NumberFormat: ptr("123,456,789.00")}},
+		{"minValue", v1alpha1.FieldMeta{MinValue: ptr(0.0)}},
+		{"maxValue", v1alpha1.FieldMeta{MaxValue: ptr(5.0)}},
+		{"values", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true), Value: "A"}}}},
+	}
+	allowedTypeSpecificProps := map[string][]string{
+		"SIGNATURE": nil,
+		"INITIALS":  {"textAlign", "fontFamily"},
+		"NAME":      {"textAlign"},
+		"EMAIL":     {"textAlign"},
+		"DATE":      {"textAlign"},
+		"TEXT":      {"textAlign", "verticalAlign", "characterLimit", "letterSpacing", "lineHeight", "text"},
+		"NUMBER":    {"textAlign", "verticalAlign", "letterSpacing", "lineHeight", "value", "numberFormat", "minValue", "maxValue"},
+		"RADIO":     {"direction", "values"},
+		"CHECKBOX":  {"direction", "validationLength", "validationRule", "values"},
+		"DROPDOWN":  {"defaultValue", "values"},
+	}
+	for typ, allowed := range allowedTypeSpecificProps {
+		var unsupported []string
+		for _, p := range typeSpecificProps {
+			if !slices.Contains(allowed, p.name) {
+				unsupported = append(unsupported, p.name)
+			}
+		}
+		subject := typ + " fieldMeta does not"
+		if slices.Contains([]string{"NAME", "EMAIL", "DATE"}, typ) {
+			subject = "NAME, EMAIL and DATE fieldMeta do not"
+		}
+		want := subject + " support " + strings.Join(unsupported, ", ")
+		for _, p := range typeSpecificProps {
+			if slices.Contains(allowed, p.name) {
+				continue
+			}
+			t.Run(typ+" rejects "+p.name, func(t *testing.T) {
+				err := kube.Create(t.Context(), field(strings.ToLower(typ+"-"+p.name), withTypeAndMeta(typ, p.meta)))
+				if err == nil || !strings.Contains(err.Error(), want) {
+					t.Errorf("create error = %v, want it to contain %q", err, want)
+				}
+			})
+		}
 	}
 
 	accepted := map[string]v1alpha1.EnvelopeFieldParameters{
@@ -189,45 +246,39 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 			p.RecipientIDSelector = &xpv2.NamespacedSelector{MatchLabels: map[string]string{"app": "nda"}}
 			p.EnvelopeItemIDSelector = &xpv2.NamespacedSelector{MatchLabels: map[string]string{"app": "nda"}}
 		}),
-		"signature-supported-props": typedMeta("SIGNATURE", v1alpha1.FieldMeta{
-			Label: ptr("Sign"), Placeholder: ptr("Sign here"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
-		}),
-		"initials-supported-props": typedMeta("INITIALS", v1alpha1.FieldMeta{
+		"initials-supported-props": withTypeAndMeta("INITIALS", v1alpha1.FieldMeta{
 			Label: ptr("Initials"), Placeholder: ptr("AB"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
 			TextAlign: ptr("right"), FontFamily: ptr("handwriting"),
 		}),
-		"initials-sans-serif": typedMeta("INITIALS", v1alpha1.FieldMeta{FontFamily: ptr("sans-serif")}),
-		"name-supported-props": typedMeta("NAME", v1alpha1.FieldMeta{
+		"initials-sans-serif": withTypeAndMeta("INITIALS", v1alpha1.FieldMeta{FontFamily: ptr("sans-serif")}),
+		"name-supported-props": withTypeAndMeta("NAME", v1alpha1.FieldMeta{
 			Label: ptr("Name"), Placeholder: ptr("Jane"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"), TextAlign: ptr("right"),
 		}),
-		"email-supported-props": typedMeta("EMAIL", v1alpha1.FieldMeta{
+		"email-supported-props": withTypeAndMeta("EMAIL", v1alpha1.FieldMeta{
 			Label: ptr("Email"), Placeholder: ptr("a@b.c"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"), TextAlign: ptr("right"),
 		}),
-		"date-supported-props": typedMeta("DATE", v1alpha1.FieldMeta{
+		"date-supported-props": withTypeAndMeta("DATE", v1alpha1.FieldMeta{
 			Label: ptr("Date"), Placeholder: ptr("today"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"), TextAlign: ptr("right"),
 		}),
-		"text-supported-props": with(func(p *v1alpha1.EnvelopeFieldParameters) {
-			p.EnvelopeItemID = ndaItemID
-			p.FieldMeta = &v1alpha1.FieldMeta{
-				Label: ptr("Company"), Placeholder: ptr("Acme"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
-				TextAlign: ptr("right"), VerticalAlign: ptr("bottom"), Text: ptr("prefilled"), CharacterLimit: ptr(40.0), LetterSpacing: ptr(1.5), LineHeight: ptr(1.2),
-			}
+		"text-supported-props": withTypeAndMeta("TEXT", v1alpha1.FieldMeta{
+			Label: ptr("Company"), Placeholder: ptr("Acme"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
+			TextAlign: ptr("right"), VerticalAlign: ptr("bottom"), Text: ptr("prefilled"), CharacterLimit: ptr(40.0), LetterSpacing: ptr(1.5), LineHeight: ptr(1.2),
 		}),
-		"number-supported-props": typedMeta("NUMBER", v1alpha1.FieldMeta{
+		"number-supported-props": withTypeAndMeta("NUMBER", v1alpha1.FieldMeta{
 			Label: ptr("Count"), Placeholder: ptr("0"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
 			TextAlign: ptr("right"), VerticalAlign: ptr("bottom"), Value: ptr("3"), MinValue: ptr(-5.0), MaxValue: ptr(5.0), NumberFormat: ptr("123,456,789.00"),
 			LetterSpacing: ptr(1.5), LineHeight: ptr(1.2),
 		}),
-		"radio-supported-props": typedMeta("RADIO", v1alpha1.FieldMeta{
+		"radio-supported-props": withTypeAndMeta("RADIO", v1alpha1.FieldMeta{
 			Label: ptr("Pick"), Placeholder: ptr("one"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
 			Direction: ptr("horizontal"), Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true), Value: "A"}},
 		}),
-		"checkbox-supported-props": typedMeta("CHECKBOX", v1alpha1.FieldMeta{
+		"checkbox-supported-props": withTypeAndMeta("CHECKBOX", v1alpha1.FieldMeta{
 			Label: ptr("Agree"), Placeholder: ptr("tick"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
 			Direction: ptr("vertical"), Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true), Value: "Yes"}},
 			ValidationRule: ptr("Select at least"), ValidationLength: ptr(1.0),
 		}),
-		"dropdown-supported-props": typedMeta("DROPDOWN", v1alpha1.FieldMeta{
+		"dropdown-supported-props": withTypeAndMeta("DROPDOWN", v1alpha1.FieldMeta{
 			Label: ptr("Choose"), Placeholder: ptr("pick"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
 			DefaultValue: ptr("Option 1"), Values: []v1alpha1.FieldMetaValue{{Value: "Option 1"}},
 		}),
