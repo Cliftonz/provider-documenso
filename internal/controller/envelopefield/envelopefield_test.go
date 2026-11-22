@@ -5,7 +5,6 @@
 package envelopefield
 
 import (
-	"encoding/json"
 	"net/http"
 	"reflect"
 	"strings"
@@ -33,7 +32,8 @@ const (
 	textType      = "TEXT"
 )
 
-func connectTo(t *testing.T, api *testkit.API) *external {
+func connectTo(t *testing.T, api *testkit.Server) *external {
+	t.Helper()
 	return &external{client: testkit.Connect(t, api)}
 }
 
@@ -79,7 +79,7 @@ func fullSpec() v1alpha1.EnvelopeFieldParameters {
 }
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	got, err := connectTo(t, api).Observe(t.Context(), newField("", minimalSpec()))
 	if err != nil {
 		t.Fatal(err)
@@ -91,7 +91,7 @@ func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 }
 
 func TestObserveNonNumericExternalNameIsAnError(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	_, err := connectTo(t, api).Observe(t.Context(), newField("signature", minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), `"signature"`) {
 		t.Errorf("error = %v, want an error naming the invalid external name", err)
@@ -100,7 +100,7 @@ func TestObserveNonNumericExternalNameIsAnError(t *testing.T) {
 }
 
 func TestObserveNotFoundDoesNotExist(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
 	got, err := connectTo(t, api).Observe(t.Context(), newField("2", minimalSpec()))
 	if err != nil {
 		t.Fatal(err)
@@ -112,7 +112,7 @@ func TestObserveNotFoundDoesNotExist(t *testing.T) {
 }
 
 func TestObserveRequestsTheExactIDBeyondFloat32Precision(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
 	if _, err := connectTo(t, api).Observe(t.Context(), newField("16777217", minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestObserveRequestsTheExactIDBeyondFloat32Precision(t *testing.T) {
 }
 
 func TestObserveServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
 	_, err := connectTo(t, api).Observe(t.Context(), newField("2", minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
@@ -128,7 +128,7 @@ func TestObserveServerErrorIsAnError(t *testing.T) {
 }
 
 func TestObserveExistingFieldLateInitializesItemAndMetaDefaults(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{textJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{textJSON}}
 	cr := newField("2", minimalSpec())
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
@@ -139,7 +139,7 @@ func TestObserveExistingFieldLateInitializesItemAndMetaDefaults(t *testing.T) {
 		t.Errorf("observation = %+v, want %+v", got, want)
 	}
 	if !reflect.DeepEqual(cr.Spec.ForProvider, fullSpec()) {
-		t.Errorf("forProvider\n got: %s\nwant: %s", encode(t, cr.Spec.ForProvider), encode(t, fullSpec()))
+		t.Errorf("forProvider\n got: %s\nwant: %s", testkit.Encode(t, cr.Spec.ForProvider), testkit.Encode(t, fullSpec()))
 	}
 	wantAt := v1alpha1.EnvelopeFieldObservation{
 		ID:             fieldID,
@@ -156,7 +156,7 @@ func TestObserveExistingFieldLateInitializesItemAndMetaDefaults(t *testing.T) {
 		FieldMeta:      fullSpec().FieldMeta,
 	}
 	if !reflect.DeepEqual(cr.Status.AtProvider, wantAt) {
-		t.Errorf("atProvider\n got: %s\nwant: %s", encode(t, cr.Status.AtProvider), encode(t, wantAt))
+		t.Errorf("atProvider\n got: %s\nwant: %s", testkit.Encode(t, cr.Status.AtProvider), testkit.Encode(t, wantAt))
 	}
 	if c := cr.GetCondition(xpv2.TypeReady); c.Reason != xpv2.ReasonAvailable {
 		t.Errorf("ready condition = %+v, want Available", c)
@@ -193,7 +193,7 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			api := &testkit.API{Status: http.StatusOK, Responses: []string{textJSON}}
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{textJSON}}
 			got, err := connectTo(t, api).Observe(t.Context(), newField("2", tc.spec))
 			if err != nil {
 				t.Fatal(err)
@@ -206,7 +206,7 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 }
 
 func TestCreatePostsOneFieldWithDerivedMetaTypeAndSetsExternalName(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{createdJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{createdJSON}}
 	fp := minimalSpec()
 	fp.EnvelopeIDRef = &xpv2.NamespacedReference{Name: "nda"}
 	fp.EnvelopeItemID = itemID
@@ -239,7 +239,7 @@ func TestCreatePostsOneFieldWithDerivedMetaTypeAndSetsExternalName(t *testing.T)
 }
 
 func TestCreateWithoutMetaOrItemOmitsThem(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{createdJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{createdJSON}}
 	fp := minimalSpec()
 	fp.Type = "SIGNATURE"
 	fp.FieldMeta = nil
@@ -265,7 +265,7 @@ func TestCreateWithoutMetaOrItemOmitsThem(t *testing.T) {
 }
 
 func TestCreateNonNumericRecipientIDIsAnError(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	fp := minimalSpec()
 	fp.RecipientID = "signer"
 	_, err := connectTo(t, api).Create(t.Context(), newField("", fp))
@@ -276,7 +276,7 @@ func TestCreateNonNumericRecipientIDIsAnError(t *testing.T) {
 }
 
 func TestCreateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"Input validation failed"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"Input validation failed"}`}}
 	_, err := connectTo(t, api).Create(t.Context(), newField("", minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -284,7 +284,7 @@ func TestCreateRejectedIsAnError(t *testing.T) {
 }
 
 func TestUpdatePostsPlacementAndMetaWithoutRecipient(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	fp := fullSpec()
 	fp.PositionX, fp.PositionY = 20, 31.5
 	fp.FieldMeta.Label = testkit.Ptr("Renamed")
@@ -321,7 +321,7 @@ func TestUpdatePostsPlacementAndMetaWithoutRecipient(t *testing.T) {
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Update(t.Context(), observed(fullSpec()))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -329,7 +329,7 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 }
 
 func TestDeletePostsFieldID(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec())); err != nil {
 		t.Fatal(err)
 	}
@@ -337,31 +337,22 @@ func TestDeletePostsFieldID(t *testing.T) {
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec())); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
 	_, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec()))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
 }
 
-func encode(t *testing.T, v any) string {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
-}
-
 func TestUpdateReflectsTheResponseInStatus(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	fp := fullSpec()
 	fp.PositionX, fp.PositionY = 20, 31.5
 	fp.FieldMeta.Label = testkit.Ptr("Renamed")
@@ -384,13 +375,13 @@ func TestUpdateReflectsTheResponseInStatus(t *testing.T) {
 		FieldMeta:      &v1alpha1.FieldMeta{Label: testkit.Ptr("Renamed")},
 	}
 	if !reflect.DeepEqual(cr.Status.AtProvider, want) {
-		t.Errorf("atProvider\n got: %s\nwant: %s", encode(t, cr.Status.AtProvider), encode(t, want))
+		t.Errorf("atProvider\n got: %s\nwant: %s", testkit.Encode(t, cr.Status.AtProvider), testkit.Encode(t, want))
 	}
 }
 
 func TestObserveLateInitializesOnlyMetaPropsTheTypeAllows(t *testing.T) {
 	remote := strings.Replace(textJSON, `"fieldMeta":{"label":"Company",`, `"fieldMeta":{"label":"Company","fontFamily":"handwriting",`, 1)
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{remote}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{remote}}
 	fp := minimalSpec()
 	fp.FieldMeta = nil
 	cr := newField("2", fp)
@@ -399,6 +390,6 @@ func TestObserveLateInitializesOnlyMetaPropsTheTypeAllows(t *testing.T) {
 	}
 	m := cr.Spec.ForProvider.FieldMeta
 	if m == nil || m.Label == nil || *m.Label != "Company" || m.FontFamily != nil {
-		t.Errorf("forProvider.fieldMeta = %s, want label Company and no fontFamily", encode(t, m))
+		t.Errorf("forProvider.fieldMeta = %s, want label Company and no fontFamily", testkit.Encode(t, m))
 	}
 }

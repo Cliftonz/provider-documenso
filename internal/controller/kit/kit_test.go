@@ -5,7 +5,6 @@
 package kit
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -120,15 +119,6 @@ func TestConnectHandsAuthenticatedClientToExternal(t *testing.T) {
 	}
 }
 
-func encode(t *testing.T, v any) string {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
-}
-
 func TestValueOfNilIsZero(t *testing.T) {
 	if got := Value[string](nil); got != "" {
 		t.Errorf("Value(nil) = %q, want empty", got)
@@ -153,7 +143,7 @@ func TestNullableOfNilOrBlankIsNull(t *testing.T) {
 }
 
 func TestNullableOfValueIsValue(t *testing.T) {
-	if got := encode(t, NullableOf[string](testkit.Ptr("fld_1"))); got != `"fld_1"` {
+	if got := testkit.Encode(t, NullableOf[string](testkit.Ptr("fld_1"))); got != `"fld_1"` {
 		t.Errorf("NullableOf(fld_1) = %s, want \"fld_1\"", got)
 	}
 }
@@ -208,7 +198,7 @@ func TestMustConvertMapsMatchingJSONFields(t *testing.T) {
 	got := MustConvert[settings](map[string]any{"subject": "Sign", "auth": []string{accountAuth}, "id": "x", "email": map[string]bool{"signed": false}})
 	want := settings{Subject: testkit.Ptr("Sign"), Auth: []string{accountAuth}, Email: &email{Signed: testkit.Ptr(false)}}
 	if !reflect.DeepEqual(got, want) {
-		t.Errorf("MustConvert = %s, want %s", encode(t, got), encode(t, want))
+		t.Errorf("MustConvert = %s, want %s", testkit.Encode(t, got), testkit.Encode(t, want))
 	}
 }
 
@@ -220,10 +210,10 @@ func TestLateInitializeFillsOnlyUnsetFields(t *testing.T) {
 	}
 	want := settings{Subject: testkit.Ptr("Mine"), Auth: []string{accountAuth}, Email: &email{Signed: testkit.Ptr(true), Removed: testkit.Ptr(false)}}
 	if !reflect.DeepEqual(spec, want) {
-		t.Errorf("spec = %s, want %s", encode(t, spec), encode(t, want))
+		t.Errorf("spec = %s, want %s", testkit.Encode(t, spec), testkit.Encode(t, want))
 	}
 	if *observed.Subject != "Theirs" || *observed.Email.Signed {
-		t.Errorf("observed changed to %s", encode(t, observed))
+		t.Errorf("observed changed to %s", testkit.Encode(t, observed))
 	}
 }
 

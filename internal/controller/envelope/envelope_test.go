@@ -5,7 +5,6 @@
 package envelope
 
 import (
-	"encoding/json"
 	"net/http"
 	"reflect"
 	"strings"
@@ -32,7 +31,8 @@ const (
 	document     = "DOCUMENT"
 )
 
-func connectTo(t *testing.T, api *testkit.API) *external {
+func connectTo(t *testing.T, api *testkit.Server) *external {
+	t.Helper()
 	return &external{client: testkit.Connect(t, api)}
 }
 
@@ -81,7 +81,7 @@ func ndaSpec() v1alpha1.EnvelopeParameters {
 }
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err != nil {
 		t.Fatal(err)
@@ -93,7 +93,7 @@ func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 }
 
 func TestObserveNotFoundDoesNotExist(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope could not be found"}`}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope could not be found"}`}}
 	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err != nil {
 		t.Fatal(err)
@@ -106,7 +106,7 @@ func TestObserveNotFoundDoesNotExist(t *testing.T) {
 
 func TestObserveDeletedEnvelopeDoesNotExist(t *testing.T) {
 	deleted := strings.Replace(ndaJSON, `"deletedAt":null`, `"deletedAt":"2026-11-21T18:00:00.000Z"`, 1)
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{deleted}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{deleted}}
 	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err != nil {
 		t.Fatal(err)
@@ -117,7 +117,7 @@ func TestObserveDeletedEnvelopeDoesNotExist(t *testing.T) {
 }
 
 func TestObserveServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
@@ -125,7 +125,7 @@ func TestObserveServerErrorIsAnError(t *testing.T) {
 }
 
 func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{ndaJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{ndaJSON}}
 	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: fullNDATitle})
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
@@ -138,7 +138,7 @@ func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 	wantSpec := ndaSpec()
 	wantSpec.FolderID = nil
 	if !reflect.DeepEqual(cr.Spec.ForProvider, wantSpec) {
-		t.Errorf("forProvider\n got: %s\nwant: %s", encode(t, cr.Spec.ForProvider), encode(t, wantSpec))
+		t.Errorf("forProvider\n got: %s\nwant: %s", testkit.Encode(t, cr.Spec.ForProvider), testkit.Encode(t, wantSpec))
 	}
 	wantAt := v1alpha1.EnvelopeObservation{
 		ID:           envelopeID,
@@ -175,7 +175,7 @@ func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 		},
 	}
 	if !reflect.DeepEqual(cr.Status.AtProvider, wantAt) {
-		t.Errorf("atProvider\n got: %s\nwant: %s", encode(t, cr.Status.AtProvider), encode(t, wantAt))
+		t.Errorf("atProvider\n got: %s\nwant: %s", testkit.Encode(t, cr.Status.AtProvider), testkit.Encode(t, wantAt))
 	}
 	if c := cr.GetCondition(xpv2.TypeReady); c.Reason != xpv2.ReasonAvailable {
 		t.Errorf("ready condition = %+v, want Available", c)
@@ -184,7 +184,7 @@ func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 
 func TestObserveDocumentIgnoresRemoteTemplateType(t *testing.T) {
 	remote := strings.Replace(ndaJSON, `"type":"TEMPLATE"`, `"type":"DOCUMENT"`, 1)
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{remote}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{remote}}
 	fp := ndaSpec()
 	fp.Type = document
 	fp.TemplateType = nil
@@ -203,7 +203,7 @@ func TestObserveDocumentIgnoresRemoteTemplateType(t *testing.T) {
 }
 
 func TestObserveKeepsEmptyAuthListsForClearing(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{ndaJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{ndaJSON}}
 	fp := ndaSpec()
 	fp.GlobalAccessAuth = []string{}
 	fp.GlobalActionAuth = []string{}
@@ -252,7 +252,7 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			api := &testkit.API{Status: http.StatusOK, Responses: []string{tc.remote}}
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{tc.remote}}
 			got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, tc.spec))
 			if err != nil {
 				t.Fatal(err)
@@ -265,7 +265,7 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 }
 
 func TestCreatePostsTemplatePayloadWithoutFilesAndSetsExternalName(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
 	fp := ndaSpec()
 	fp.GlobalActionAuth = []string{"PASSWORD"}
 	fp.FolderIDRef = &xpv2.NamespacedReference{Name: "templates"}
@@ -278,9 +278,9 @@ func TestCreatePostsTemplatePayloadWithoutFilesAndSetsExternalName(t *testing.T)
 		t.Errorf("external-name = %q, want %q", got, envelopeID)
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
-		Method: http.MethodPost,
-		Path:   "/api/v2/envelope/create",
-		Parts:  []string{"payload"},
+		Method:     http.MethodPost,
+		Path:       "/api/v2/envelope/create",
+		FormFields: []string{"payload"},
 		Body: map[string]any{
 			titleKey:           fullNDATitle,
 			"type":             template,
@@ -323,33 +323,33 @@ var emailSettingsJSON = map[string]any{
 }
 
 func TestCreateMinimalTemplateSendsOnlyTitleAndType(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
 	if _, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: template})); err != nil {
 		t.Fatal(err)
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
-		Method: http.MethodPost,
-		Path:   "/api/v2/envelope/create",
-		Parts:  []string{"payload"},
-		Body:   map[string]any{titleKey: ndaTitle, "type": template},
+		Method:     http.MethodPost,
+		Path:       "/api/v2/envelope/create",
+		FormFields: []string{"payload"},
+		Body:       map[string]any{titleKey: ndaTitle, "type": template},
 	})
 }
 
 func TestCreateDocumentSendsDocumentType(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
 	if _, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document})); err != nil {
 		t.Fatal(err)
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
-		Method: http.MethodPost,
-		Path:   "/api/v2/envelope/create",
-		Parts:  []string{"payload"},
-		Body:   map[string]any{titleKey: ndaTitle, "type": document},
+		Method:     http.MethodPost,
+		Path:       "/api/v2/envelope/create",
+		FormFields: []string{"payload"},
+		Body:       map[string]any{titleKey: ndaTitle, "type": document},
 	})
 }
 
 func TestCreateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusUnauthorized, Responses: []string{`{"message":"You do not have permission to set the action auth"}`}}
+	api := &testkit.Server{Status: http.StatusUnauthorized, Responses: []string{`{"message":"You do not have permission to set the action auth"}`}}
 	_, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err == nil || !strings.Contains(err.Error(), "401") {
 		t.Errorf("error = %v, want an error reporting HTTP 401", err)
@@ -357,7 +357,7 @@ func TestCreateRejectedIsAnError(t *testing.T) {
 }
 
 func TestUpdatePostsManagedFieldsAndRefreshesObservation(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	fp := ndaSpec()
 	fp.FolderIDRef = &xpv2.NamespacedReference{Name: "templates"}
 	cr := newEnvelope(envelopeID, fp)
@@ -399,10 +399,10 @@ func TestUpdatePostsManagedFieldsAndRefreshesObservation(t *testing.T) {
 	})
 	at := cr.Status.AtProvider
 	if at.Title != "Renamed NDA" || at.TemplateType != "ORGANISATION" || at.FolderID != nil || at.UpdatedAt != "2026-11-21T17:14:12.889Z" {
-		t.Errorf("atProvider = %s, want it refreshed from the update response", encode(t, at))
+		t.Errorf("atProvider = %s, want it refreshed from the update response", testkit.Encode(t, at))
 	}
 	if at.DocumentMeta.ID != "cmwqo3rfd0007pz2sr8xox0ew" {
-		t.Errorf("documentMeta = %s, want it kept since the update response has none", encode(t, at.DocumentMeta))
+		t.Errorf("documentMeta = %s, want it kept since the update response has none", testkit.Encode(t, at.DocumentMeta))
 	}
 }
 
@@ -416,7 +416,7 @@ var titleOnlyUpdate = testkit.Request{
 }
 
 func TestUpdateWithoutFolderMovesTemplateToRoot(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	if _, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
 		t.Fatal(err)
 	}
@@ -424,7 +424,7 @@ func TestUpdateWithoutFolderMovesTemplateToRoot(t *testing.T) {
 }
 
 func TestUpdateWithEmptyAuthListsClearsThem(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, GlobalAccessAuth: []string{}, GlobalActionAuth: []string{}})
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
@@ -433,7 +433,7 @@ func TestUpdateWithEmptyAuthListsClearsThem(t *testing.T) {
 }
 
 func TestUpdateDocumentOmitsTypeAndTemplateType(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	if _, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document})); err != nil {
 		t.Fatal(err)
 	}
@@ -441,7 +441,7 @@ func TestUpdateDocumentOmitsTypeAndTemplateType(t *testing.T) {
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -449,7 +449,7 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 }
 
 func TestDeletePostsEnvelopeID(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
 		t.Fatal(err)
 	}
@@ -457,25 +457,16 @@ func TestDeletePostsEnvelopeID(t *testing.T) {
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope not found"}`}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope not found"}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle}))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
-}
-
-func encode(t *testing.T, v any) string {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
 }

@@ -27,7 +27,8 @@ const (
 	contractsJSON = `{"id":"fld_1","name":"Contracts","userId":3,"teamId":7,"parentId":"fld_parent","pinned":false,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-02T00:00:00.000Z","visibility":"EVERYONE","type":"DOCUMENT"}`
 )
 
-func connectTo(t *testing.T, api *testkit.API) *external {
+func connectTo(t *testing.T, api *testkit.Server) *external {
+	t.Helper()
 	return &external{client: testkit.Connect(t, api)}
 }
 
@@ -42,7 +43,7 @@ func newFolder(externalName string, fp v1alpha1.FolderParameters) *v1alpha1.Fold
 }
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	got, err := connectTo(t, api).Observe(t.Context(), newFolder("", v1alpha1.FolderParameters{Name: folderName}))
 	if err != nil {
 		t.Fatal(err)
@@ -54,7 +55,7 @@ func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 }
 
 func TestObserveNotInListDoesNotExist(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{list(1, strings.Replace(contractsJSON, folderID, "fld_other", 1))}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{list(1, strings.Replace(contractsJSON, folderID, "fld_other", 1))}}
 	got, err := connectTo(t, api).Observe(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName}))
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +67,7 @@ func TestObserveNotInListDoesNotExist(t *testing.T) {
 }
 
 func TestObserveListServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Observe(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName}))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
@@ -74,7 +75,7 @@ func TestObserveListServerErrorIsAnError(t *testing.T) {
 }
 
 func TestObserveFindsFolderOnLaterPage(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{
 		list(2, strings.Replace(contractsJSON, folderID, "fld_other", 1)),
 		list(2, contractsJSON),
 	}}
@@ -92,7 +93,7 @@ func TestObserveFindsFolderOnLaterPage(t *testing.T) {
 }
 
 func TestObserveExistingFolderLateInitializes(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{list(1, contractsJSON)}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{list(1, contractsJSON)}}
 	cr := newFolder(folderID, v1alpha1.FolderParameters{Name: folderName, ParentID: testkit.Ptr("fld_parent")})
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
@@ -176,7 +177,7 @@ func TestObserveUpToDateComparesMutableFields(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			api := &testkit.API{Status: http.StatusOK, Responses: []string{list(1, tc.remote)}}
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{list(1, tc.remote)}}
 			got, err := connectTo(t, api).Observe(t.Context(), newFolder(folderID, tc.spec))
 			if err != nil {
 				t.Fatal(err)
@@ -189,7 +190,7 @@ func TestObserveUpToDateComparesMutableFields(t *testing.T) {
 }
 
 func TestCreatePostsFolderAndSetsExternalName(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{contractsJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{contractsJSON}}
 	cr := newFolder("", v1alpha1.FolderParameters{Name: folderName, ParentID: testkit.Ptr("fld_parent"), Type: testkit.Ptr("DOCUMENT"), Visibility: testkit.Ptr("ADMIN"), Pinned: testkit.Ptr(true)})
 	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
 		t.Fatal(err)
@@ -205,7 +206,7 @@ func TestCreatePostsFolderAndSetsExternalName(t *testing.T) {
 }
 
 func TestCreateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Create(t.Context(), newFolder("", v1alpha1.FolderParameters{Name: "x"}))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -213,7 +214,7 @@ func TestCreateRejectedIsAnError(t *testing.T) {
 }
 
 func TestUpdatePostsMutableFields(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{contractsJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{contractsJSON}}
 	cr := newFolder(folderID, v1alpha1.FolderParameters{Name: folderName, ParentID: testkit.Ptr("fld_parent"), Type: testkit.Ptr("DOCUMENT"), Visibility: testkit.Ptr("ADMIN"), Pinned: testkit.Ptr(true)})
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
@@ -229,7 +230,7 @@ func TestUpdatePostsMutableFields(t *testing.T) {
 }
 
 func TestUpdateSetsAtProviderFromResponse(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"id":"fld_1","name":"Invoices","userId":3,"teamId":7,"parentId":null,"pinned":true,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-03T00:00:00.000Z","visibility":"ADMIN","type":"DOCUMENT"}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"fld_1","name":"Invoices","userId":3,"teamId":7,"parentId":null,"pinned":true,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-03T00:00:00.000Z","visibility":"ADMIN","type":"DOCUMENT"}`}}
 	cr := newFolder(folderID, v1alpha1.FolderParameters{Name: "Invoices", Type: testkit.Ptr("DOCUMENT"), Visibility: testkit.Ptr("ADMIN"), Pinned: testkit.Ptr(true)})
 	cr.Status.AtProvider = v1alpha1.FolderObservation{ID: folderID, Name: folderName, ParentID: testkit.Ptr("fld_parent"), Type: "DOCUMENT", Visibility: "EVERYONE", UserID: 3, TeamID: 7, CreatedAt: "2026-11-01T00:00:00.000Z", UpdatedAt: "2026-11-02T00:00:00.000Z"}
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
@@ -242,7 +243,7 @@ func TestUpdateSetsAtProviderFromResponse(t *testing.T) {
 }
 
 func TestUpdateWithoutParentMovesFolderToRoot(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{contractsJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{contractsJSON}}
 	cr := newFolder(folderID, v1alpha1.FolderParameters{Name: folderName, Type: testkit.Ptr("DOCUMENT"), Visibility: testkit.Ptr("EVERYONE"), Pinned: testkit.Ptr(false)})
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
@@ -258,7 +259,7 @@ func TestUpdateWithoutParentMovesFolderToRoot(t *testing.T) {
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Update(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName}))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -266,7 +267,7 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 }
 
 func TestDeletePostsFolderID(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName})); err != nil {
 		t.Fatal(err)
 	}
@@ -274,14 +275,14 @@ func TestDeletePostsFolderID(t *testing.T) {
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{`{"message":"Folder not found"}`}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Folder not found"}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName})); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Delete(t.Context(), newFolder(folderID, v1alpha1.FolderParameters{Name: folderName}))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)

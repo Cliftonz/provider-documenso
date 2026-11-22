@@ -33,7 +33,8 @@ const (
 
 var pdf = []byte("%PDF-1.1\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
 
-func connectTo(t *testing.T, api *testkit.API, secrets ...*corev1.Secret) *external {
+func connectTo(t *testing.T, api *testkit.Server, secrets ...*corev1.Secret) *external {
+	t.Helper()
 	b := kfake.NewClientBuilder()
 	for _, s := range secrets {
 		b = b.WithObjects(s)
@@ -72,21 +73,21 @@ func assertDoesNotExist(t *testing.T, got managed.ExternalObservation, err error
 var getEnvelope = testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	got, err := connectTo(t, api).Observe(t.Context(), newItem("", nil, nil))
 	assertDoesNotExist(t, got, err)
 	testkit.AssertReceived(t, api)
 }
 
 func TestObserveEnvelopeNotFoundDoesNotExist(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope could not be found"}`}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope could not be found"}`}}
 	got, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, nil, nil))
 	assertDoesNotExist(t, got, err)
 	testkit.AssertReceived(t, api, getEnvelope)
 }
 
 func TestObserveItemMissingFromEnvelopeDoesNotExist(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{envelopeJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{envelopeJSON}}
 	got, err := connectTo(t, api).Observe(t.Context(), newItem("envelope_item_gone", nil, nil))
 	assertDoesNotExist(t, got, err)
 	testkit.AssertReceived(t, api, getEnvelope)
@@ -94,14 +95,14 @@ func TestObserveItemMissingFromEnvelopeDoesNotExist(t *testing.T) {
 
 func TestObserveSoftDeletedEnvelopeDoesNotExist(t *testing.T) {
 	deleted := strings.Replace(envelopeJSON, `"deletedAt":null`, `"deletedAt":"2026-11-21T18:00:00.000Z"`, 1)
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{deleted}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{deleted}}
 	got, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, nil, nil))
 	assertDoesNotExist(t, got, err)
 	testkit.AssertReceived(t, api, getEnvelope)
 }
 
 func TestObserveServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, nil, nil))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
@@ -109,7 +110,7 @@ func TestObserveServerErrorIsAnError(t *testing.T) {
 }
 
 func TestObserveExistingItemLateInitializesOnlyTitle(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{envelopeJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{envelopeJSON}}
 	cr := newItem(itemID, nil, nil)
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
@@ -144,7 +145,7 @@ func TestObserveUpToDateComparesTitleAndOrder(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			api := &testkit.API{Status: http.StatusOK, Responses: []string{envelopeJSON}}
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{envelopeJSON}}
 			got, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, testkit.Ptr(tc.title), tc.order))
 			if err != nil {
 				t.Fatal(err)
@@ -158,7 +159,7 @@ func TestObserveUpToDateComparesTitleAndOrder(t *testing.T) {
 }
 
 func TestCreateUploadsSecretPDFAndSetsExternalName(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"data":[{"id":"` + itemID + `"}]}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"data":[{"id":"` + itemID + `"}]}`}}
 	cr := newItem("", nil, nil)
 	if _, err := connectTo(t, api, pdfSecret()).Create(t.Context(), cr); err != nil {
 		t.Fatal(err)
@@ -167,16 +168,16 @@ func TestCreateUploadsSecretPDFAndSetsExternalName(t *testing.T) {
 		t.Errorf("external-name = %q, want %q", got, itemID)
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
-		Method: http.MethodPost,
-		Path:   "/api/v2/envelope/item/create-many",
-		Parts:  []string{"payload", "files"},
-		Body:   map[string]any{"envelopeId": envelopeID},
-		Files:  []testkit.File{{Field: "files", Filename: "nda.pdf", ContentType: "application/pdf", Data: pdf}},
+		Method:     http.MethodPost,
+		Path:       "/api/v2/envelope/item/create-many",
+		FormFields: []string{"payload", "files"},
+		Body:       map[string]any{"envelopeId": envelopeID},
+		Files:      []testkit.File{{Field: "files", Filename: "nda.pdf", ContentType: "application/pdf", Data: pdf}},
 	})
 }
 
 func TestCreateWithoutSecretIsAnError(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	_, err := connectTo(t, api).Create(t.Context(), newItem("", nil, nil))
 	if err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Errorf("error = %v, want the Secret not to be found", err)
@@ -185,7 +186,7 @@ func TestCreateWithoutSecretIsAnError(t *testing.T) {
 }
 
 func TestCreateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"Invalid file type"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"Invalid file type"}`}}
 	_, err := connectTo(t, api, pdfSecret()).Create(t.Context(), newItem("", nil, nil))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -193,7 +194,7 @@ func TestCreateRejectedIsAnError(t *testing.T) {
 }
 
 func TestUpdatePostsTitleAndOrder(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	if _, err := connectTo(t, api).Update(t.Context(), newItem(itemID, testkit.Ptr("Renamed"), testkit.Ptr(3))); err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +209,7 @@ func TestUpdatePostsTitleAndOrder(t *testing.T) {
 }
 
 func TestUpdateWithoutOrderOmitsIt(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	if _, err := connectTo(t, api).Update(t.Context(), newItem(itemID, testkit.Ptr("Renamed"), nil)); err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +224,7 @@ func TestUpdateWithoutOrderOmitsIt(t *testing.T) {
 }
 
 func TestUpdateRefreshesObservedTitleAndOrder(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	cr := newItem(itemID, testkit.Ptr("Renamed"), testkit.Ptr(3))
 	cr.Status.AtProvider = v1alpha1.EnvelopeItemObservation{ID: itemID, EnvelopeID: envelopeID, Title: itemTitle, Order: 2, DocumentDataID: "cmwqo3rfd0009pz2s"}
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
@@ -236,7 +237,7 @@ func TestUpdateRefreshesObservedTitleAndOrder(t *testing.T) {
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Update(t.Context(), newItem(itemID, testkit.Ptr("Renamed"), testkit.Ptr(3)))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -244,7 +245,7 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 }
 
 func TestDeletePostsEnvelopeAndItemID(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), newItem(itemID, nil, nil)); err != nil {
 		t.Fatal(err)
 	}
@@ -256,14 +257,14 @@ func TestDeletePostsEnvelopeAndItemID(t *testing.T) {
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope item not found"}`}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope item not found"}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), newItem(itemID, nil, nil)); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Delete(t.Context(), newItem(itemID, nil, nil))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)

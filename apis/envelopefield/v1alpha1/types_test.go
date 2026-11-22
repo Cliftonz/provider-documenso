@@ -21,6 +21,7 @@ import (
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 
 	"github.com/Cliftonz/provider-documenso/apis/envelopefield/v1alpha1"
+	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
 func apiServer(t *testing.T) client.Client {
@@ -84,10 +85,6 @@ func withTypeAndMeta(typ string, m v1alpha1.FieldMeta) v1alpha1.EnvelopeFieldPar
 	return with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Type, p.FieldMeta = typ, &m })
 }
 
-func ptr[T any](v T) *T {
-	return &v
-}
-
 func TestEnvelopeFieldValidation(t *testing.T) {
 	kube := apiServer(t)
 
@@ -113,45 +110,45 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 		"large-width":         {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Width = 100.5 }), want: "spec.forProvider.width: Invalid value"},
 		"negative-height":     {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Height = -0.5 }), want: "spec.forProvider.height: Invalid value"},
 		"large-height":        {params: with(func(p *v1alpha1.EnvelopeFieldParameters) { p.Height = 100.5 }), want: "spec.forProvider.height: Invalid value"},
-		"small-font-size":     {params: withMeta(v1alpha1.FieldMeta{FontSize: ptr(7.5)}), want: "spec.forProvider.fieldMeta.fontSize: Invalid value"},
-		"large-font-size":     {params: withMeta(v1alpha1.FieldMeta{FontSize: ptr(96.5)}), want: "spec.forProvider.fieldMeta.fontSize: Invalid value"},
-		"bad-overflow":        {params: withMeta(v1alpha1.FieldMeta{Overflow: ptr("wrap")}), want: `Unsupported value: "wrap"`},
-		"bad-text-align":      {params: withMeta(v1alpha1.FieldMeta{TextAlign: ptr("justify")}), want: `Unsupported value: "justify"`},
-		"bad-vertical-align":  {params: withMeta(v1alpha1.FieldMeta{VerticalAlign: ptr("center")}), want: `Unsupported value: "center"`},
-		"bad-font-family":     {params: withMeta(v1alpha1.FieldMeta{FontFamily: ptr("serif")}), want: `Unsupported value: "serif"`},
-		"bad-direction":       {params: withMeta(v1alpha1.FieldMeta{Direction: ptr("diagonal")}), want: `Unsupported value: "diagonal"`},
-		"negative-char-limit": {params: withMeta(v1alpha1.FieldMeta{CharacterLimit: ptr(-1.0)}), want: "spec.forProvider.fieldMeta.characterLimit: Invalid value"},
-		"negative-spacing":    {params: withMeta(v1alpha1.FieldMeta{LetterSpacing: ptr(-0.5)}), want: "spec.forProvider.fieldMeta.letterSpacing: Invalid value"},
-		"large-spacing":       {params: withMeta(v1alpha1.FieldMeta{LetterSpacing: ptr(100.5)}), want: "spec.forProvider.fieldMeta.letterSpacing: Invalid value"},
-		"small-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: ptr(0.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
-		"large-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: ptr(10.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
+		"small-font-size":     {params: withMeta(v1alpha1.FieldMeta{FontSize: testkit.Ptr(7.5)}), want: "spec.forProvider.fieldMeta.fontSize: Invalid value"},
+		"large-font-size":     {params: withMeta(v1alpha1.FieldMeta{FontSize: testkit.Ptr(96.5)}), want: "spec.forProvider.fieldMeta.fontSize: Invalid value"},
+		"bad-overflow":        {params: withMeta(v1alpha1.FieldMeta{Overflow: testkit.Ptr("wrap")}), want: `Unsupported value: "wrap"`},
+		"bad-text-align":      {params: withMeta(v1alpha1.FieldMeta{TextAlign: testkit.Ptr("justify")}), want: `Unsupported value: "justify"`},
+		"bad-vertical-align":  {params: withMeta(v1alpha1.FieldMeta{VerticalAlign: testkit.Ptr("center")}), want: `Unsupported value: "center"`},
+		"bad-font-family":     {params: withMeta(v1alpha1.FieldMeta{FontFamily: testkit.Ptr("serif")}), want: `Unsupported value: "serif"`},
+		"bad-direction":       {params: withMeta(v1alpha1.FieldMeta{Direction: testkit.Ptr("diagonal")}), want: `Unsupported value: "diagonal"`},
+		"negative-char-limit": {params: withMeta(v1alpha1.FieldMeta{CharacterLimit: testkit.Ptr(-1.0)}), want: "spec.forProvider.fieldMeta.characterLimit: Invalid value"},
+		"negative-spacing":    {params: withMeta(v1alpha1.FieldMeta{LetterSpacing: testkit.Ptr(-0.5)}), want: "spec.forProvider.fieldMeta.letterSpacing: Invalid value"},
+		"large-spacing":       {params: withMeta(v1alpha1.FieldMeta{LetterSpacing: testkit.Ptr(100.5)}), want: "spec.forProvider.fieldMeta.letterSpacing: Invalid value"},
+		"small-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: testkit.Ptr(0.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
+		"large-line-height":   {params: withMeta(v1alpha1.FieldMeta{LineHeight: testkit.Ptr(10.5)}), want: "spec.forProvider.fieldMeta.lineHeight: Invalid value"},
 		"checkbox-value-without-id": {
 			params: with(func(p *v1alpha1.EnvelopeFieldParameters) {
 				p.Type = "CHECKBOX"
-				p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{Checked: ptr(true), Value: "Yes"}}}
+				p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{Checked: testkit.Ptr(true), Value: "Yes"}}}
 			}),
 			want: "RADIO and CHECKBOX values require id and checked",
 		},
 		"radio-value-without-checked": {
 			params: with(func(p *v1alpha1.EnvelopeFieldParameters) {
 				p.Type = "RADIO"
-				p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Value: "A"}}}
+				p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: testkit.Ptr(1), Value: "A"}}}
 			}),
 			want: "RADIO and CHECKBOX values require id and checked",
 		},
 		"meta-on-free-signature": {
 			params: with(func(p *v1alpha1.EnvelopeFieldParameters) {
 				p.Type = "FREE_SIGNATURE"
-				p.FieldMeta = &v1alpha1.FieldMeta{Label: ptr("Sign here")}
+				p.FieldMeta = &v1alpha1.FieldMeta{Label: testkit.Ptr("Sign here")}
 			}),
 			want: "fieldMeta is not allowed for FREE_SIGNATURE",
 		},
 		"dropdown-value-with-id": {
-			params: withTypeAndMeta("DROPDOWN", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Value: "Option 1"}}}),
+			params: withTypeAndMeta("DROPDOWN", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: testkit.Ptr(1), Value: "Option 1"}}}),
 			want:   "DROPDOWN values carry only value",
 		},
 		"dropdown-value-with-checked": {
-			params: withTypeAndMeta("DROPDOWN", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{Checked: ptr(false), Value: "Option 1"}}}),
+			params: withTypeAndMeta("DROPDOWN", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{Checked: testkit.Ptr(false), Value: "Option 1"}}}),
 			want:   "DROPDOWN values carry only value",
 		},
 	}
@@ -168,22 +165,22 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 		name string
 		meta v1alpha1.FieldMeta
 	}{
-		{"textAlign", v1alpha1.FieldMeta{TextAlign: ptr("left")}},
-		{"verticalAlign", v1alpha1.FieldMeta{VerticalAlign: ptr("top")}},
-		{"fontFamily", v1alpha1.FieldMeta{FontFamily: ptr("handwriting")}},
-		{"characterLimit", v1alpha1.FieldMeta{CharacterLimit: ptr(4.0)}},
-		{"letterSpacing", v1alpha1.FieldMeta{LetterSpacing: ptr(1.0)}},
-		{"lineHeight", v1alpha1.FieldMeta{LineHeight: ptr(1.0)}},
-		{"text", v1alpha1.FieldMeta{Text: ptr("prefilled")}},
-		{"value", v1alpha1.FieldMeta{Value: ptr("3")}},
-		{"defaultValue", v1alpha1.FieldMeta{DefaultValue: ptr("Option 1")}},
-		{"direction", v1alpha1.FieldMeta{Direction: ptr("vertical")}},
-		{"validationLength", v1alpha1.FieldMeta{ValidationLength: ptr(1.0)}},
-		{"validationRule", v1alpha1.FieldMeta{ValidationRule: ptr("Select at least")}},
-		{"numberFormat", v1alpha1.FieldMeta{NumberFormat: ptr("123,456,789.00")}},
-		{"minValue", v1alpha1.FieldMeta{MinValue: ptr(0.0)}},
-		{"maxValue", v1alpha1.FieldMeta{MaxValue: ptr(5.0)}},
-		{"values", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true), Value: "A"}}}},
+		{"textAlign", v1alpha1.FieldMeta{TextAlign: testkit.Ptr("left")}},
+		{"verticalAlign", v1alpha1.FieldMeta{VerticalAlign: testkit.Ptr("top")}},
+		{"fontFamily", v1alpha1.FieldMeta{FontFamily: testkit.Ptr("handwriting")}},
+		{"characterLimit", v1alpha1.FieldMeta{CharacterLimit: testkit.Ptr(4.0)}},
+		{"letterSpacing", v1alpha1.FieldMeta{LetterSpacing: testkit.Ptr(1.0)}},
+		{"lineHeight", v1alpha1.FieldMeta{LineHeight: testkit.Ptr(1.0)}},
+		{"text", v1alpha1.FieldMeta{Text: testkit.Ptr("prefilled")}},
+		{"value", v1alpha1.FieldMeta{Value: testkit.Ptr("3")}},
+		{"defaultValue", v1alpha1.FieldMeta{DefaultValue: testkit.Ptr("Option 1")}},
+		{"direction", v1alpha1.FieldMeta{Direction: testkit.Ptr("vertical")}},
+		{"validationLength", v1alpha1.FieldMeta{ValidationLength: testkit.Ptr(1.0)}},
+		{"validationRule", v1alpha1.FieldMeta{ValidationRule: testkit.Ptr("Select at least")}},
+		{"numberFormat", v1alpha1.FieldMeta{NumberFormat: testkit.Ptr("123,456,789.00")}},
+		{"minValue", v1alpha1.FieldMeta{MinValue: testkit.Ptr(0.0)}},
+		{"maxValue", v1alpha1.FieldMeta{MaxValue: testkit.Ptr(5.0)}},
+		{"values", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: testkit.Ptr(1), Checked: testkit.Ptr(true), Value: "A"}}}},
 	}
 	for typ, allowed := range v1alpha1.AllowedFieldMetaProps {
 		var unsupported []string
@@ -213,11 +210,11 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 	accepted := map[string]v1alpha1.EnvelopeFieldParameters{
 		"lower-limits": with(func(p *v1alpha1.EnvelopeFieldParameters) {
 			p.PositionX, p.PositionY, p.Width, p.Height = 0, 0, 0, 0
-			p.FieldMeta = &v1alpha1.FieldMeta{FontSize: ptr(8.0), CharacterLimit: ptr(0.0), LetterSpacing: ptr(0.0), LineHeight: ptr(1.0)}
+			p.FieldMeta = &v1alpha1.FieldMeta{FontSize: testkit.Ptr(8.0), CharacterLimit: testkit.Ptr(0.0), LetterSpacing: testkit.Ptr(0.0), LineHeight: testkit.Ptr(1.0)}
 		}),
 		"upper-limits": with(func(p *v1alpha1.EnvelopeFieldParameters) {
 			p.PositionX, p.PositionY, p.Width, p.Height = 100, 100, 100, 100
-			p.FieldMeta = &v1alpha1.FieldMeta{FontSize: ptr(96.0), LetterSpacing: ptr(100.0), LineHeight: ptr(10.0)}
+			p.FieldMeta = &v1alpha1.FieldMeta{FontSize: testkit.Ptr(96.0), LetterSpacing: testkit.Ptr(100.0), LineHeight: testkit.Ptr(10.0)}
 		}),
 		"fractional-positions": with(func(p *v1alpha1.EnvelopeFieldParameters) {
 			p.PositionX, p.PositionY, p.Width, p.Height = 12.345, 31.5, 25.25, 4.75
@@ -234,53 +231,53 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 			p.RecipientIDSelector = &xpv2.NamespacedSelector{MatchLabels: map[string]string{"app": "nda"}}
 			p.EnvelopeItemIDSelector = &xpv2.NamespacedSelector{MatchLabels: map[string]string{"app": "nda"}}
 		}),
-		"signature-label": withTypeAndMeta("SIGNATURE", v1alpha1.FieldMeta{Label: ptr("Sign here")}),
+		"signature-label": withTypeAndMeta("SIGNATURE", v1alpha1.FieldMeta{Label: testkit.Ptr("Sign here")}),
 		"initials-supported-props": withTypeAndMeta("INITIALS", v1alpha1.FieldMeta{
-			Label: ptr("Initials"), Placeholder: ptr("AB"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
-			TextAlign: ptr("right"), FontFamily: ptr("handwriting"),
+			Label: testkit.Ptr("Initials"), Placeholder: testkit.Ptr("AB"), Required: testkit.Ptr(true), ReadOnly: testkit.Ptr(false), FontSize: testkit.Ptr(12.0), Overflow: testkit.Ptr("crop"),
+			TextAlign: testkit.Ptr("right"), FontFamily: testkit.Ptr("handwriting"),
 		}),
-		"initials-sans-serif": withTypeAndMeta("INITIALS", v1alpha1.FieldMeta{FontFamily: ptr("sans-serif")}),
+		"initials-sans-serif": withTypeAndMeta("INITIALS", v1alpha1.FieldMeta{FontFamily: testkit.Ptr("sans-serif")}),
 		"name-supported-props": withTypeAndMeta("NAME", v1alpha1.FieldMeta{
-			Label: ptr("Name"), Placeholder: ptr("Jane"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"), TextAlign: ptr("right"),
+			Label: testkit.Ptr("Name"), Placeholder: testkit.Ptr("Jane"), Required: testkit.Ptr(true), ReadOnly: testkit.Ptr(false), FontSize: testkit.Ptr(12.0), Overflow: testkit.Ptr("crop"), TextAlign: testkit.Ptr("right"),
 		}),
 		"email-supported-props": withTypeAndMeta("EMAIL", v1alpha1.FieldMeta{
-			Label: ptr("Email"), Placeholder: ptr("a@b.c"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"), TextAlign: ptr("right"),
+			Label: testkit.Ptr("Email"), Placeholder: testkit.Ptr("a@b.c"), Required: testkit.Ptr(true), ReadOnly: testkit.Ptr(false), FontSize: testkit.Ptr(12.0), Overflow: testkit.Ptr("crop"), TextAlign: testkit.Ptr("right"),
 		}),
 		"date-supported-props": withTypeAndMeta("DATE", v1alpha1.FieldMeta{
-			Label: ptr("Date"), Placeholder: ptr("today"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"), TextAlign: ptr("right"),
+			Label: testkit.Ptr("Date"), Placeholder: testkit.Ptr("today"), Required: testkit.Ptr(true), ReadOnly: testkit.Ptr(false), FontSize: testkit.Ptr(12.0), Overflow: testkit.Ptr("crop"), TextAlign: testkit.Ptr("right"),
 		}),
 		"text-supported-props": withTypeAndMeta("TEXT", v1alpha1.FieldMeta{
-			Label: ptr("Company"), Placeholder: ptr("Acme"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
-			TextAlign: ptr("right"), VerticalAlign: ptr("bottom"), Text: ptr("prefilled"), CharacterLimit: ptr(40.0), LetterSpacing: ptr(1.5), LineHeight: ptr(1.2),
+			Label: testkit.Ptr("Company"), Placeholder: testkit.Ptr("Acme"), Required: testkit.Ptr(true), ReadOnly: testkit.Ptr(false), FontSize: testkit.Ptr(12.0), Overflow: testkit.Ptr("crop"),
+			TextAlign: testkit.Ptr("right"), VerticalAlign: testkit.Ptr("bottom"), Text: testkit.Ptr("prefilled"), CharacterLimit: testkit.Ptr(40.0), LetterSpacing: testkit.Ptr(1.5), LineHeight: testkit.Ptr(1.2),
 		}),
 		"number-supported-props": withTypeAndMeta("NUMBER", v1alpha1.FieldMeta{
-			Label: ptr("Count"), Placeholder: ptr("0"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
-			TextAlign: ptr("right"), VerticalAlign: ptr("bottom"), Value: ptr("3"), MinValue: ptr(-5.0), MaxValue: ptr(5.0), NumberFormat: ptr("123,456,789.00"),
-			LetterSpacing: ptr(1.5), LineHeight: ptr(1.2),
+			Label: testkit.Ptr("Count"), Placeholder: testkit.Ptr("0"), Required: testkit.Ptr(true), ReadOnly: testkit.Ptr(false), FontSize: testkit.Ptr(12.0), Overflow: testkit.Ptr("crop"),
+			TextAlign: testkit.Ptr("right"), VerticalAlign: testkit.Ptr("bottom"), Value: testkit.Ptr("3"), MinValue: testkit.Ptr(-5.0), MaxValue: testkit.Ptr(5.0), NumberFormat: testkit.Ptr("123,456,789.00"),
+			LetterSpacing: testkit.Ptr(1.5), LineHeight: testkit.Ptr(1.2),
 		}),
 		"radio-supported-props": withTypeAndMeta("RADIO", v1alpha1.FieldMeta{
-			Label: ptr("Pick"), Placeholder: ptr("one"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
-			Direction: ptr("horizontal"), Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true), Value: "A"}},
+			Label: testkit.Ptr("Pick"), Placeholder: testkit.Ptr("one"), Required: testkit.Ptr(true), ReadOnly: testkit.Ptr(false), FontSize: testkit.Ptr(12.0), Overflow: testkit.Ptr("crop"),
+			Direction: testkit.Ptr("horizontal"), Values: []v1alpha1.FieldMetaValue{{ID: testkit.Ptr(1), Checked: testkit.Ptr(true), Value: "A"}},
 		}),
 		"checkbox-supported-props": withTypeAndMeta("CHECKBOX", v1alpha1.FieldMeta{
-			Label: ptr("Agree"), Placeholder: ptr("tick"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
-			Direction: ptr("vertical"), Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true), Value: "Yes"}},
-			ValidationRule: ptr("Select at least"), ValidationLength: ptr(1.0),
+			Label: testkit.Ptr("Agree"), Placeholder: testkit.Ptr("tick"), Required: testkit.Ptr(true), ReadOnly: testkit.Ptr(false), FontSize: testkit.Ptr(12.0), Overflow: testkit.Ptr("crop"),
+			Direction: testkit.Ptr("vertical"), Values: []v1alpha1.FieldMetaValue{{ID: testkit.Ptr(1), Checked: testkit.Ptr(true), Value: "Yes"}},
+			ValidationRule: testkit.Ptr("Select at least"), ValidationLength: testkit.Ptr(1.0),
 		}),
 		"dropdown-supported-props": withTypeAndMeta("DROPDOWN", v1alpha1.FieldMeta{
-			Label: ptr("Choose"), Placeholder: ptr("pick"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
-			DefaultValue: ptr("Option 1"), Values: []v1alpha1.FieldMetaValue{{Value: "Option 1"}},
+			Label: testkit.Ptr("Choose"), Placeholder: testkit.Ptr("pick"), Required: testkit.Ptr(true), ReadOnly: testkit.Ptr(false), FontSize: testkit.Ptr(12.0), Overflow: testkit.Ptr("crop"),
+			DefaultValue: testkit.Ptr("Option 1"), Values: []v1alpha1.FieldMetaValue{{Value: "Option 1"}},
 		}),
-		"enums-auto-left-top":            withMeta(v1alpha1.FieldMeta{Overflow: ptr("auto"), TextAlign: ptr("left"), VerticalAlign: ptr("top")}),
-		"enums-horizontal-center-middle": withMeta(v1alpha1.FieldMeta{Overflow: ptr("horizontal"), TextAlign: ptr("center"), VerticalAlign: ptr("middle")}),
-		"enums-vertical":                 withMeta(v1alpha1.FieldMeta{Overflow: ptr("vertical")}),
+		"enums-auto-left-top":            withMeta(v1alpha1.FieldMeta{Overflow: testkit.Ptr("auto"), TextAlign: testkit.Ptr("left"), VerticalAlign: testkit.Ptr("top")}),
+		"enums-horizontal-center-middle": withMeta(v1alpha1.FieldMeta{Overflow: testkit.Ptr("horizontal"), TextAlign: testkit.Ptr("center"), VerticalAlign: testkit.Ptr("middle")}),
+		"enums-vertical":                 withMeta(v1alpha1.FieldMeta{Overflow: testkit.Ptr("vertical")}),
 		"dropdown-value-only": with(func(p *v1alpha1.EnvelopeFieldParameters) {
 			p.Type = "DROPDOWN"
 			p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{Value: "Option 1"}}}
 		}),
 		"checkbox-with-id-and-checked": with(func(p *v1alpha1.EnvelopeFieldParameters) {
 			p.Type = "CHECKBOX"
-			p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(false), Value: "Yes"}}}
+			p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: testkit.Ptr(1), Checked: testkit.Ptr(false), Value: "Yes"}}}
 		}),
 	}
 	for name, p := range accepted {
@@ -347,7 +344,7 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 			edit: func(p *v1alpha1.EnvelopeFieldParameters) {
 				p.EnvelopeItemID = ndaItemID
 				p.Page, p.PositionX, p.PositionY, p.Width, p.Height = 2, 20, 30, 40, 6
-				p.FieldMeta = &v1alpha1.FieldMeta{Label: ptr("Renamed")}
+				p.FieldMeta = &v1alpha1.FieldMeta{Label: testkit.Ptr("Renamed")}
 			},
 		},
 	}
@@ -367,7 +364,7 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 	t.Run("values-entry-without-value", func(t *testing.T) {
 		f := field("values-entry-without-value", with(func(p *v1alpha1.EnvelopeFieldParameters) {
 			p.Type = "CHECKBOX"
-			p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true)}}}
+			p.FieldMeta = &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: testkit.Ptr(1), Checked: testkit.Ptr(true)}}}
 		}))
 		u, err := runtime.DefaultUnstructuredConverter.ToUnstructured(f)
 		if err != nil {

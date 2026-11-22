@@ -28,7 +28,8 @@ const (
 	termsJSON    = `{"id":"att_1","type":"link","label":"Terms","data":"https://example.com/terms"}`
 )
 
-func connectTo(t *testing.T, api *testkit.API) *external {
+func connectTo(t *testing.T, api *testkit.Server) *external {
+	t.Helper()
 	return &external{client: testkit.Connect(t, api)}
 }
 
@@ -47,7 +48,7 @@ func newAttachment(externalName string, fp v1alpha1.EnvelopeAttachmentParameters
 }
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	got, err := connectTo(t, api).Observe(t.Context(), newAttachment("", params()))
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +60,7 @@ func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 }
 
 func TestObserveNotInListDoesNotExist(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{list(strings.Replace(termsJSON, attachmentID, "att_other", 1))}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{list(strings.Replace(termsJSON, attachmentID, "att_other", 1))}}
 	got, err := connectTo(t, api).Observe(t.Context(), newAttachment(attachmentID, params()))
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +72,7 @@ func TestObserveNotInListDoesNotExist(t *testing.T) {
 }
 
 func TestObserveListNotFoundDoesNotExist(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope not found"}`}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope not found"}`}}
 	got, err := connectTo(t, api).Observe(t.Context(), newAttachment(attachmentID, params()))
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +83,7 @@ func TestObserveListNotFoundDoesNotExist(t *testing.T) {
 }
 
 func TestObserveListServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Observe(t.Context(), newAttachment(attachmentID, params()))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
@@ -90,7 +91,7 @@ func TestObserveListServerErrorIsAnError(t *testing.T) {
 }
 
 func TestObserveExistingAttachment(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{list(strings.Replace(termsJSON, attachmentID, "att_other", 1), termsJSON)}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{list(strings.Replace(termsJSON, attachmentID, "att_other", 1), termsJSON)}}
 	cr := newAttachment(attachmentID, params())
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
@@ -125,7 +126,7 @@ func TestObserveUpToDateComparesLabelAndURL(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			api := &testkit.API{Status: http.StatusOK, Responses: []string{list(termsJSON)}}
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{list(termsJSON)}}
 			got, err := connectTo(t, api).Observe(t.Context(), newAttachment(attachmentID, tc.spec))
 			if err != nil {
 				t.Fatal(err)
@@ -138,7 +139,7 @@ func TestObserveUpToDateComparesLabelAndURL(t *testing.T) {
 }
 
 func TestCreatePostsAttachmentAndSetsExternalName(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"id":"att_1"}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"att_1"}`}}
 	cr := newAttachment("", params())
 	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
 		t.Fatal(err)
@@ -154,7 +155,7 @@ func TestCreatePostsAttachmentAndSetsExternalName(t *testing.T) {
 }
 
 func TestCreateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Create(t.Context(), newAttachment("", params()))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -162,7 +163,7 @@ func TestCreateRejectedIsAnError(t *testing.T) {
 }
 
 func TestUpdatePostsLabelAndURL(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Update(t.Context(), newAttachment(attachmentID, params())); err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +175,7 @@ func TestUpdatePostsLabelAndURL(t *testing.T) {
 }
 
 func TestUpdateReflectsSentValuesInStatus(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	cr := newAttachment(attachmentID, params())
 	cr.Status.AtProvider = v1alpha1.EnvelopeAttachmentObservation{ID: attachmentID, Label: "stale", URL: "https://example.com/stale"}
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
@@ -186,7 +187,7 @@ func TestUpdateReflectsSentValuesInStatus(t *testing.T) {
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Update(t.Context(), newAttachment(attachmentID, params()))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -194,7 +195,7 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 }
 
 func TestDeletePostsAttachmentID(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), newAttachment(attachmentID, params())); err != nil {
 		t.Fatal(err)
 	}
@@ -202,14 +203,14 @@ func TestDeletePostsAttachmentID(t *testing.T) {
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{`{"message":"Attachment not found"}`}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Attachment not found"}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), newAttachment(attachmentID, params())); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Delete(t.Context(), newAttachment(attachmentID, params()))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)

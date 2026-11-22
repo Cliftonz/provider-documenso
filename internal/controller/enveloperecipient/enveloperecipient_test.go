@@ -33,7 +33,8 @@ const (
 	accountAuth   = "ACCOUNT"
 )
 
-func connectTo(t *testing.T, api *testkit.API) *external {
+func connectTo(t *testing.T, api *testkit.Server) *external {
+	t.Helper()
 	return &external{client: testkit.Connect(t, api)}
 }
 
@@ -65,7 +66,7 @@ func minimalSpec() v1alpha1.EnvelopeRecipientParameters {
 }
 
 func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	got, err := connectTo(t, api).Observe(t.Context(), newRecipient("", minimalSpec()))
 	if err != nil {
 		t.Fatal(err)
@@ -77,7 +78,7 @@ func TestObserveWithoutExternalNameDoesNotExist(t *testing.T) {
 }
 
 func TestObserveNonNumericExternalNameIsAnError(t *testing.T) {
-	api := &testkit.API{}
+	api := &testkit.Server{}
 	_, err := connectTo(t, api).Observe(t.Context(), newRecipient("signer", minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), `"signer"`) {
 		t.Errorf("error = %v, want an error naming the invalid external name", err)
@@ -86,7 +87,7 @@ func TestObserveNonNumericExternalNameIsAnError(t *testing.T) {
 }
 
 func TestObserveNotFoundDoesNotExist(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
 	got, err := connectTo(t, api).Observe(t.Context(), newRecipient("3", minimalSpec()))
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +99,7 @@ func TestObserveNotFoundDoesNotExist(t *testing.T) {
 }
 
 func TestObserveRequestsTheExactIDBeyondFloat32Precision(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
 	if _, err := connectTo(t, api).Observe(t.Context(), newRecipient("16777217", minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +107,7 @@ func TestObserveRequestsTheExactIDBeyondFloat32Precision(t *testing.T) {
 }
 
 func TestObserveServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
 	_, err := connectTo(t, api).Observe(t.Context(), newRecipient("3", minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
@@ -114,7 +115,7 @@ func TestObserveServerErrorIsAnError(t *testing.T) {
 }
 
 func TestObserveExistingRecipientLateInitializesOrderAndAuth(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{signerJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{signerJSON}}
 	cr := newRecipient("3", minimalSpec())
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
@@ -149,7 +150,7 @@ func TestObserveExistingRecipientLateInitializesOrderAndAuth(t *testing.T) {
 }
 
 func TestObserveKeepsEmptyAuthListsForClearing(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{signerJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{signerJSON}}
 	fp := signerSpec()
 	fp.AccessAuth = []string{}
 	cr := newRecipient("3", fp)
@@ -197,7 +198,7 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			api := &testkit.API{Status: http.StatusOK, Responses: []string{tc.remote}}
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{tc.remote}}
 			got, err := connectTo(t, api).Observe(t.Context(), newRecipient("3", tc.spec))
 			if err != nil {
 				t.Fatal(err)
@@ -210,7 +211,7 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 }
 
 func TestCreatePostsOneRecipientAndSetsExternalName(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{createdJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{createdJSON}}
 	fp := signerSpec()
 	fp.EnvelopeIDRef = &xpv2.NamespacedReference{Name: "nda"}
 	fp.ActionAuth = []string{"PASSWORD"}
@@ -239,7 +240,7 @@ func TestCreatePostsOneRecipientAndSetsExternalName(t *testing.T) {
 }
 
 func TestCreatePlaceholderSendsEmptyEmail(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{createdJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{createdJSON}}
 	fp := minimalSpec()
 	fp.Email = ""
 	if _, err := connectTo(t, api).Create(t.Context(), newRecipient("", fp)); err != nil {
@@ -256,7 +257,7 @@ func TestCreatePlaceholderSendsEmptyEmail(t *testing.T) {
 }
 
 func TestCreateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusUnauthorized, Responses: []string{`{"message":"You do not have permission to set the action auth"}`}}
+	api := &testkit.Server{Status: http.StatusUnauthorized, Responses: []string{`{"message":"You do not have permission to set the action auth"}`}}
 	_, err := connectTo(t, api).Create(t.Context(), newRecipient("", minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "401") {
 		t.Errorf("error = %v, want an error reporting HTTP 401", err)
@@ -264,7 +265,7 @@ func TestCreateRejectedIsAnError(t *testing.T) {
 }
 
 func TestUpdatePostsEveryMutableFieldWithEmptyAuthLists(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	fp := minimalSpec()
 	fp.Name = "Renamed"
 	fp.SigningOrder = testkit.Ptr(5)
@@ -290,7 +291,7 @@ func TestUpdatePostsEveryMutableFieldWithEmptyAuthLists(t *testing.T) {
 }
 
 func TestUpdatePostsSetAuthLists(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	fp := minimalSpec()
 	fp.AccessAuth = []string{accountAuth}
 	fp.ActionAuth = []string{"PASSKEY"}
@@ -315,7 +316,7 @@ func TestUpdatePostsSetAuthLists(t *testing.T) {
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
 	_, err := connectTo(t, api).Update(t.Context(), observed(minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
@@ -323,7 +324,7 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 }
 
 func TestDeletePostsRecipientID(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
@@ -331,14 +332,14 @@ func TestDeletePostsRecipientID(t *testing.T) {
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &testkit.API{Status: http.StatusNotFound, Responses: []string{`{"message":"Document not found"}`}}
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Document not found"}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	api := &testkit.API{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
 	_, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec()))
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
@@ -346,7 +347,7 @@ func TestDeleteServerErrorIsAnError(t *testing.T) {
 }
 
 func TestUpdateRefreshesObservationFromResponse(t *testing.T) {
-	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	cr := observed(minimalSpec())
 	cr.Status.AtProvider.Name = "Signer"
 	cr.Status.AtProvider.AccessAuth = []string{"ACCOUNT"}
