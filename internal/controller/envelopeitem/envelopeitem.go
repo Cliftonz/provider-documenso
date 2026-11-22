@@ -121,7 +121,12 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeItem) (manag
 	if err != nil {
 		return managed.ExternalUpdate{}, err
 	}
-	return managed.ExternalUpdate{}, kit.CheckStatus(fmt.Sprintf("update envelope item %q", id), resp)
+	if err := kit.CheckStatus(fmt.Sprintf("update envelope item %q", id), resp); err != nil {
+		return managed.ExternalUpdate{}, err
+	}
+	updated := resp.JSON200.Data[0]
+	cr.Status.AtProvider.Title, cr.Status.AtProvider.Order = updated.Title, int(updated.Order)
+	return managed.ExternalUpdate{}, nil
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.EnvelopeItem) (managed.ExternalDelete, error) {

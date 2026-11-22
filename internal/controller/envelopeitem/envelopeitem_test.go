@@ -31,6 +31,7 @@ import (
 const (
 	envelopeID   = "envelope_ctyebzxbbibooztr"
 	itemID       = "envelope_item_qxxcxvhpqsfvdtqo"
+	updatedJSON  = `{"data":[{"id":"envelope_item_qxxcxvhpqsfvdtqo","order":3,"title":"Renamed","envelopeId":"envelope_ctyebzxbbibooztr"}]}`
 	envelopeJSON = `{"deletedAt":null,"envelopeItems":[{"id":"envelope_item_other"},` +
 		`{"id":"envelope_item_qxxcxvhpqsfvdtqo","title":"nda","envelopeId":"envelope_ctyebzxbbibooztr","order":2,"documentDataId":"cmwqo3rfd0009pz2s"}]}`
 	itemTitle = "nda"
@@ -284,7 +285,7 @@ func TestCreateRejectedIsAnError(t *testing.T) {
 }
 
 func TestUpdatePostsTitleAndOrder(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{`{}`}}
+	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
 	if _, err := connectTo(t, api).Update(t.Context(), newItem(itemID, ptr("Renamed"), ptr(3))); err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +300,7 @@ func TestUpdatePostsTitleAndOrder(t *testing.T) {
 }
 
 func TestUpdateWithoutOrderOmitsIt(t *testing.T) {
-	api := &fakeAPI{status: http.StatusOK, responses: []string{`{}`}}
+	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
 	if _, err := connectTo(t, api).Update(t.Context(), newItem(itemID, ptr("Renamed"), nil)); err != nil {
 		t.Fatal(err)
 	}
@@ -311,6 +312,19 @@ func TestUpdateWithoutOrderOmitsIt(t *testing.T) {
 			"data":       []any{map[string]any{"envelopeItemId": itemID, "title": "Renamed"}},
 		},
 	})
+}
+
+func TestUpdateRefreshesObservedTitleAndOrder(t *testing.T) {
+	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
+	cr := newItem(itemID, ptr("Renamed"), ptr(3))
+	cr.Status.AtProvider = v1alpha1.EnvelopeItemObservation{ID: itemID, EnvelopeID: envelopeID, Title: itemTitle, Order: 2, DocumentDataID: "cmwqo3rfd0009pz2s"}
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	want := v1alpha1.EnvelopeItemObservation{ID: itemID, EnvelopeID: envelopeID, Title: "Renamed", Order: 3, DocumentDataID: "cmwqo3rfd0009pz2s"}
+	if cr.Status.AtProvider != want {
+		t.Errorf("atProvider = %+v, want %+v", cr.Status.AtProvider, want)
+	}
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {
