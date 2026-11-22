@@ -34,7 +34,7 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: An EnvelopeRecipient is a recipient of a Documenso template envelope.
+        description: An EnvelopeRecipient is a recipient of a Documenso envelope.
         properties:
           apiVersion:
             description: |-
@@ -84,8 +84,8 @@ spec:
                     maxLength: 254
                     type: string
                   envelopeId:
-                    description: EnvelopeID is the id of the template envelope the
-                      recipient belongs to. It cannot be changed once set.
+                    description: EnvelopeID is the id of the envelope the recipient
+                      belongs to. It cannot be changed once set.
                     type: string
                   envelopeIdRef:
                     description: A NamespacedReference to a named object.

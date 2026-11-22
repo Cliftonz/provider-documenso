@@ -13,7 +13,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="has(self.envelopeId) || has(self.envelopeIdRef) || has(self.envelopeIdSelector)",message="at least one of envelopeId, envelopeIdRef, envelopeIdSelector is required"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.envelopeId) || (has(self.envelopeId) && self.envelopeId == oldSelf.envelopeId)",message="envelopeId is immutable"
 type EnvelopeItemParameters struct {
-	// EnvelopeID is the id of the template envelope holding the item. It cannot be changed.
+	// EnvelopeID is the id of the envelope holding the item. It cannot be changed.
 	// +crossplane:generate:reference:type=github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1.Envelope
 	// +optional
 	EnvelopeID string `json:"envelopeId,omitempty"`
@@ -62,7 +62,7 @@ type EnvelopeItemStatus struct {
 
 // +kubebuilder:object:root=true
 
-// An EnvelopeItem is a PDF uploaded into a Documenso template envelope.
+// An EnvelopeItem is a PDF uploaded into a Documenso envelope.
 // +kubebuilder:printcolumn:name="READY",type="string",JSONPath=".status.conditions[?(@.type=='Ready')].status"
 // +kubebuilder:printcolumn:name="SYNCED",type="string",JSONPath=".status.conditions[?(@.type=='Synced')].status"
 // +kubebuilder:printcolumn:name="EXTERNAL-NAME",type="string",JSONPath=".metadata.annotations.crossplane\\.io/external-name"

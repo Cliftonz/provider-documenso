@@ -48,9 +48,12 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 	if o.DeletedAt != nil {
 		return managed.ExternalObservation{}, nil
 	}
+	fp := &cr.Spec.ForProvider
+	if o.Type != fp.Type {
+		return managed.ExternalObservation{}, fmt.Errorf("envelope %s is a %s, spec says %s", id, o.Type, fp.Type)
+	}
 	remote := kit.MustConvert[v1alpha1.EnvelopeParameters](map[string]any{
 		"title":            o.Title,
-		"type":             o.Type,
 		"externalId":       o.ExternalID,
 		"visibility":       o.Visibility,
 		"globalAccessAuth": o.AuthOptions.GlobalAccessAuth,
@@ -59,13 +62,12 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 		"templateType":     o.TemplateType,
 		"meta":             o.DocumentMeta,
 	})
-	fp := &cr.Spec.ForProvider
 	if fp.Type == "DOCUMENT" {
 		remote.TemplateType = nil
 	}
 	lateInitialized := lateInitializeExceptFolderAndEmptyAuth(fp, remote)
 	desired := *fp
-	desired.FolderIDRef, desired.FolderIDSelector = nil, nil
+	desired.Type, desired.FolderIDRef, desired.FolderIDSelector = "", nil, nil
 	cr.Status.AtProvider = o
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{

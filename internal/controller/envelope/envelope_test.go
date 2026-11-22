@@ -126,7 +126,7 @@ func TestObserveServerErrorIsAnError(t *testing.T) {
 
 func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{ndaJSON}}
-	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: fullNDATitle})
+	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: fullNDATitle, Type: template})
 	got, err := connectTo(t, api).Observe(t.Context(), cr)
 	if err != nil {
 		t.Fatal(err)
@@ -145,7 +145,7 @@ func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 		SecondaryID:  "template_2",
 		Type:         template,
 		Status:       "DRAFT",
-		Source:       template,
+		Source:       "TEMPLATE",
 		Visibility:   "MANAGER_AND_ABOVE",
 		TemplateType: "PRIVATE",
 		ExternalID:   testkit.Ptr("nda-v1"),
@@ -199,6 +199,19 @@ func TestObserveDocumentIgnoresRemoteTemplateType(t *testing.T) {
 	}
 	if tt := cr.Spec.ForProvider.TemplateType; tt != nil {
 		t.Errorf("templateType = %q, want it left unset on a document", *tt)
+	}
+}
+
+func TestObserveTypeMismatchIsAnError(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{ndaJSON}}
+	fp := ndaSpec()
+	fp.Type = document
+	fp.TemplateType = nil
+	cr := newEnvelope(envelopeID, fp)
+	_, err := connectTo(t, api).Observe(t.Context(), cr)
+	want := "envelope " + envelopeID + " is a TEMPLATE, spec says DOCUMENT"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("error = %v, want it to contain %q", err, want)
 	}
 }
 
@@ -432,7 +445,7 @@ func TestUpdateWithEmptyAuthListsClearsThem(t *testing.T) {
 	testkit.AssertReceived(t, api, titleOnlyUpdate)
 }
 
-func TestUpdateDocumentOmitsTypeAndTemplateType(t *testing.T) {
+func TestUpdateDocumentOmitsType(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	if _, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document})); err != nil {
 		t.Fatal(err)

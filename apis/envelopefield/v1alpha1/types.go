@@ -27,7 +27,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="self.type != 'DROPDOWN' || !has(self.fieldMeta) || !(has(self.fieldMeta.textAlign) || has(self.fieldMeta.verticalAlign) || has(self.fieldMeta.fontFamily) || has(self.fieldMeta.characterLimit) || has(self.fieldMeta.letterSpacing) || has(self.fieldMeta.lineHeight) || has(self.fieldMeta.text) || has(self.fieldMeta.value) || has(self.fieldMeta.direction) || has(self.fieldMeta.validationLength) || has(self.fieldMeta.validationRule) || has(self.fieldMeta.numberFormat) || has(self.fieldMeta.minValue) || has(self.fieldMeta.maxValue))",message="DROPDOWN fieldMeta does not support textAlign, verticalAlign, fontFamily, characterLimit, letterSpacing, lineHeight, text, value, direction, validationLength, validationRule, numberFormat, minValue, maxValue"
 // +kubebuilder:validation:XValidation:rule="self.type != 'DROPDOWN' || !has(self.fieldMeta) || !has(self.fieldMeta.values) || self.fieldMeta.values.all(v, !has(v.id) && !has(v.checked))",message="DROPDOWN values carry only value"
 type EnvelopeFieldParameters struct {
-	// EnvelopeID is the id of the template envelope the field belongs to. It cannot be changed once set.
+	// EnvelopeID is the id of the envelope the field belongs to. It cannot be changed once set.
 	// +crossplane:generate:reference:type=github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1.Envelope
 	// +optional
 	EnvelopeID string `json:"envelopeId,omitempty"`
@@ -211,7 +211,7 @@ type EnvelopeFieldStatus struct {
 
 // +kubebuilder:object:root=true
 
-// An EnvelopeField is a field placed on a Documenso template envelope for a recipient to fill.
+// An EnvelopeField is a field placed on a Documenso envelope for a recipient to fill.
 // +kubebuilder:printcolumn:name="READY",type="string",JSONPath=".status.conditions[?(@.type=='Ready')].status"
 // +kubebuilder:printcolumn:name="SYNCED",type="string",JSONPath=".status.conditions[?(@.type=='Synced')].status"
 // +kubebuilder:printcolumn:name="EXTERNAL-NAME",type="string",JSONPath=".metadata.annotations.crossplane\\.io/external-name"

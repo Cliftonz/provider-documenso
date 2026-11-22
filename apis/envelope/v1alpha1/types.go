@@ -22,27 +22,27 @@ type EnvelopeParameters struct {
 	// +optional
 	Type string `json:"type,omitempty"`
 
-	// ExternalID is late-initialized from the remote template when omitted.
+	// ExternalID is late-initialized from the remote envelope when omitted.
 	// +kubebuilder:validation:MaxLength=255
 	// +optional
 	ExternalID *string `json:"externalId,omitempty"`
 
-	// Visibility is late-initialized from the remote template when omitted.
+	// Visibility is late-initialized from the remote envelope when omitted.
 	// +kubebuilder:validation:Enum=EVERYONE;MANAGER_AND_ABOVE;ADMIN
 	// +optional
 	Visibility *string `json:"visibility,omitempty"`
 
-	// GlobalAccessAuth is late-initialized from the remote template when omitted.
+	// GlobalAccessAuth is late-initialized from the remote envelope when omitted.
 	// +kubebuilder:validation:items:Enum=ACCOUNT;TWO_FACTOR_AUTH
 	// +optional
 	GlobalAccessAuth []string `json:"globalAccessAuth,omitempty"`
 
-	// GlobalActionAuth is late-initialized from the remote template when omitted.
+	// GlobalActionAuth is late-initialized from the remote envelope when omitted.
 	// +kubebuilder:validation:items:Enum=ACCOUNT;PASSKEY;TWO_FACTOR_AUTH;PASSWORD
 	// +optional
 	GlobalActionAuth []string `json:"globalActionAuth,omitempty"`
 
-	// FolderID is the id of the folder holding the template. Omitting it places the template at the root.
+	// FolderID is the id of the folder holding the envelope. Omitting it places the envelope at the root.
 	// +crossplane:generate:reference:type=github.com/Cliftonz/provider-documenso/apis/folder/v1alpha1.Folder
 	// +optional
 	FolderID *string `json:"folderId,omitempty"`
@@ -53,12 +53,12 @@ type EnvelopeParameters struct {
 	// +optional
 	FolderIDSelector *xpv2.NamespacedSelector `json:"folderIdSelector,omitempty"`
 
-	// TemplateType is applied after creation and late-initialized from the remote template when omitted.
+	// TemplateType is applied after creation and late-initialized from the remote envelope when omitted.
 	// +kubebuilder:validation:Enum=PUBLIC;PRIVATE;ORGANISATION
 	// +optional
 	TemplateType *string `json:"templateType,omitempty"`
 
-	// Meta fields are each late-initialized from the remote template when omitted.
+	// Meta fields are each late-initialized from the remote envelope when omitted.
 	// +optional
 	Meta *EnvelopeMeta `json:"meta,omitempty"`
 }

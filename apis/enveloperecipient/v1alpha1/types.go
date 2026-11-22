@@ -13,7 +13,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="has(self.envelopeId) || has(self.envelopeIdRef) || has(self.envelopeIdSelector)",message="at least one of envelopeId, envelopeIdRef, envelopeIdSelector is required"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.envelopeId) || (has(self.envelopeId) && self.envelopeId == oldSelf.envelopeId)",message="envelopeId is immutable"
 type EnvelopeRecipientParameters struct {
-	// EnvelopeID is the id of the template envelope the recipient belongs to. It cannot be changed once set.
+	// EnvelopeID is the id of the envelope the recipient belongs to. It cannot be changed once set.
 	// +crossplane:generate:reference:type=github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1.Envelope
 	// +optional
 	EnvelopeID string `json:"envelopeId,omitempty"`
@@ -80,7 +80,7 @@ type EnvelopeRecipientStatus struct {
 
 // +kubebuilder:object:root=true
 
-// An EnvelopeRecipient is a recipient of a Documenso template envelope.
+// An EnvelopeRecipient is a recipient of a Documenso envelope.
 // +kubebuilder:printcolumn:name="READY",type="string",JSONPath=".status.conditions[?(@.type=='Ready')].status"
 // +kubebuilder:printcolumn:name="SYNCED",type="string",JSONPath=".status.conditions[?(@.type=='Synced')].status"
 // +kubebuilder:printcolumn:name="EXTERNAL-NAME",type="string",JSONPath=".metadata.annotations.crossplane\\.io/external-name"

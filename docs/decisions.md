@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 
 1. Kinds are Folder, Envelope, EnvelopeRecipient, EnvelopeField, EnvelopeAttachment, EnvelopeItem. The deprecated Document, Template, and DirectLink resources are excluded.
 2. Envelope type is TEMPLATE only. (Superseded by 30.)
-3. Distribute and cancel are out of scope.
+3. Distribute and cancel are out of scope. (Superseded by 32.)
 4. An Envelope is created with no files. EnvelopeItem references a Secret key holding PDF bytes and is create-only.
 5. The Envelope spec rejects inline recipients, fields, and attachments.
 6. A non-null deletedAt means the envelope no longer exists; delete always proceeds.

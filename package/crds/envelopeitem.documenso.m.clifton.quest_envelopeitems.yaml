@@ -34,7 +34,7 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: An EnvelopeItem is a PDF uploaded into a Documenso template envelope.
+        description: An EnvelopeItem is a PDF uploaded into a Documenso envelope.
         properties:
           apiVersion:
             description: |-
@@ -58,8 +58,8 @@ spec:
               forProvider:
                 properties:
                   envelopeId:
-                    description: EnvelopeID is the id of the template envelope holding
-                      the item. It cannot be changed.
+                    description: EnvelopeID is the id of the envelope holding the
+                      item. It cannot be changed.
                     type: string
                   envelopeIdRef:
                     description: A NamespacedReference to a named object.

@@ -167,17 +167,6 @@ func TestEnvelopeValidation(t *testing.T) {
 		}
 	})
 
-	t.Run("removing type from a document is rejected", func(t *testing.T) {
-		e := envelope("document-type-removed", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT"})
-		if err := kube.Create(t.Context(), e); err != nil {
-			t.Fatal(err)
-		}
-		e.Spec.ForProvider.Type = ""
-		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "type is immutable") {
-			t.Errorf("update error = %v, want it to contain %q", err, "type is immutable")
-		}
-	})
-
 	t.Run("length limits are inclusive", func(t *testing.T) {
 		e := envelope("at-limits", v1alpha1.EnvelopeParameters{
 			Title:      strings.Repeat("t", 255),

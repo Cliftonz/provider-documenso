@@ -34,8 +34,8 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: An EnvelopeField is a field placed on a Documenso template envelope
-          for a recipient to fill.
+        description: An EnvelopeField is a field placed on a Documenso envelope for
+          a recipient to fill.
         properties:
           apiVersion:
             description: |-
@@ -59,8 +59,8 @@ spec:
               forProvider:
                 properties:
                   envelopeId:
-                    description: EnvelopeID is the id of the template envelope the
-                      field belongs to. It cannot be changed once set.
+                    description: EnvelopeID is the id of the envelope the field belongs
+                      to. It cannot be changed once set.
                     type: string
                   envelopeIdRef:
                     description: A NamespacedReference to a named object.

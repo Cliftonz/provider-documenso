@@ -58,13 +58,13 @@ spec:
               forProvider:
                 properties:
                   externalId:
-                    description: ExternalID is late-initialized from the remote template
+                    description: ExternalID is late-initialized from the remote envelope
                       when omitted.
                     maxLength: 255
                     type: string
                   folderId:
-                    description: FolderID is the id of the folder holding the template.
-                      Omitting it places the template at the root.
+                    description: FolderID is the id of the folder holding the envelope.
+                      Omitting it places the envelope at the root.
                     type: string
                   folderIdRef:
                     description: A NamespacedReference to a named object.
@@ -148,7 +148,7 @@ spec:
                     type: object
                   globalAccessAuth:
                     description: GlobalAccessAuth is late-initialized from the remote
-                      template when omitted.
+                      envelope when omitted.
                     items:
                       enum:
                       - ACCOUNT
@@ -157,7 +157,7 @@ spec:
                     type: array
                   globalActionAuth:
                     description: GlobalActionAuth is late-initialized from the remote
-                      template when omitted.
+                      envelope when omitted.
                     items:
                       enum:
                       - ACCOUNT
@@ -168,7 +168,7 @@ spec:
                     type: array
                   meta:
                     description: Meta fields are each late-initialized from the remote
-                      template when omitted.
+                      envelope when omitted.
                     properties:
                       allowDictateNextSigner:
                         type: boolean
@@ -268,7 +268,7 @@ spec:
                     type: object
                   templateType:
                     description: TemplateType is applied after creation and late-initialized
-                      from the remote template when omitted.
+                      from the remote envelope when omitted.
                     enum:
                     - PUBLIC
                     - PRIVATE
@@ -288,7 +288,7 @@ spec:
                     - message: type is immutable
                       rule: self == oldSelf
                   visibility:
-                    description: Visibility is late-initialized from the remote template
+                    description: Visibility is late-initialized from the remote envelope
                       when omitted.
                     enum:
                     - EVERYONE
