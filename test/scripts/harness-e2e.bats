@@ -45,6 +45,17 @@ example() {
   [ ! -e applied.yaml ]
 }
 
+@test "local mode deploys only the freshly built package" {
+  mkdir -p apis internal cmd/provider package cluster/images _output/xpkg/linux_amd64 _output/xpkg/linux_arm64
+  touch apis/a.go go.mod go.sum _output/xpkg/linux_amd64/provider-documenso-v0.0.0-1.gold.xpkg _output/xpkg/linux_arm64/provider-documenso-v0.0.0-1.gold.xpkg
+  stub make 'if [ "$1" = build ]; then touch _output/xpkg/linux_amd64/provider-documenso-v0.0.0-2.gnew.xpkg; fi
+if [ "$1" = e2e.provider ]; then ls _output/xpkg/linux_*/ >> deployed; fi'
+  run test/harness/e2e.sh
+  [ "$status" -eq 0 ]
+  [ "$(ls _output/xpkg/linux_*/*.xpkg)" = _output/xpkg/linux_amd64/provider-documenso-v0.0.0-2.gnew.xpkg ]
+  [ "$(grep xpkg deployed)" = provider-documenso-v0.0.0-2.gnew.xpkg ]
+}
+
 @test "exports the credentials and the hook environment to uptest" {
   example folder
   E2E_PACKAGE=p run test/harness/e2e.sh

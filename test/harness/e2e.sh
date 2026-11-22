@@ -38,6 +38,7 @@ EOF
   kubectl wait provider.pkg provider-documenso --for condition=Healthy --timeout=5m
 else
   hash="$(find apis internal cmd/provider package cluster/images go.mod go.sum -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+  rm -f _output/xpkg/linux_*/*.xpkg
   make build PLATFORMS=linux_amd64
   make e2e.provider KIND_CLUSTER_NAME="$CLUSTER" LOCAL_XPKG_DIGEST="sha256:$hash" DRC_FILE=test/harness/runtimeconfig.yaml
   kubectl wait provider.pkg provider-documenso --for=jsonpath='{.status.currentIdentifier}'="xpkg.crossplane.internal/dev/provider-documenso@sha256:$hash" --timeout=5m
