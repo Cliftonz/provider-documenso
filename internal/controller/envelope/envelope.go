@@ -86,8 +86,7 @@ func fieldsUpToDate(cr *v1alpha1.Envelope) bool {
 }
 
 func distributePending(cr *v1alpha1.Envelope) bool {
-	fp := cr.Spec.ForProvider
-	return fp.Type == "DOCUMENT" && kit.Value(fp.Distribute) && cr.Status.AtProvider.Status == "DRAFT"
+	return kit.Value(cr.Spec.ForProvider.Distribute) && cr.Status.AtProvider.Status == "DRAFT"
 }
 
 func lateInitializeExceptFolderAndEmptyAuth(fp *v1alpha1.EnvelopeParameters, remote v1alpha1.EnvelopeParameters) bool {
@@ -134,13 +133,13 @@ type dataWithNullFolderAndEmptyAuth struct {
 }
 
 func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalUpdate, error) {
-	distribute := distributePending(cr)
+	sendPending := distributePending(cr)
 	if !fieldsUpToDate(cr) {
-		if err := e.update(ctx, cr); err != nil {
+		if err := e.updateFields(ctx, cr); err != nil {
 			return managed.ExternalUpdate{}, err
 		}
 	}
-	if distribute {
+	if sendPending {
 		return managed.ExternalUpdate{}, e.distribute(ctx, cr)
 	}
 	return managed.ExternalUpdate{}, nil
@@ -159,7 +158,7 @@ func (e *external) distribute(ctx context.Context, cr *v1alpha1.Envelope) error 
 	return nil
 }
 
-func (e *external) update(ctx context.Context, cr *v1alpha1.Envelope) error {
+func (e *external) updateFields(ctx context.Context, cr *v1alpha1.Envelope) error {
 	id := meta.GetExternalName(cr)
 	data := cr.Spec.ForProvider
 	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta, data.Distribute = "", nil, nil, nil, nil

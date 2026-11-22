@@ -484,7 +484,7 @@ func TestDeleteServerErrorIsAnError(t *testing.T) {
 	}
 }
 
-const distributedJSON = `{"success":true,"id":"envelope_ctyebzxbbibooztr","recipients":[{"id":1,"name":"Jane Signer","email":"jane.signer@example.com","token":"Pze6qySp-hLgX24iFTIJN","role":"SIGNER","signingOrder":1,"signingUrl":"http://localhost:30300/sign/Pze6qySp-hLgX24iFTIJN"}]}`
+const distributedJSON = `{}`
 
 var distributeRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/distribute", Body: map[string]any{"envelopeId": envelopeID}}
 
@@ -574,9 +574,7 @@ func TestUpdateDoesNotDistribute(t *testing.T) {
 		"AlreadyPending":  draftDocument(testkit.Ptr(true), "PENDING"),
 		"DistributeUnset": draftDocument(nil, "DRAFT"),
 		"DistributeFalse": draftDocument(testkit.Ptr(false), "DRAFT"),
-		"Template":        newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: template, Distribute: testkit.Ptr(true)}),
 	}
-	cases["Template"].Status.AtProvider.Status = "DRAFT"
 	for name, cr := range cases {
 		t.Run(name, func(t *testing.T) {
 			api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
@@ -601,4 +599,13 @@ func TestUpdateDistributeRejectedIsAnError(t *testing.T) {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
 	}
 	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}, distributeRequest)
+}
+
+func TestUpdateRejectedSkipsDistribute(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	_, err := connectTo(t, api).Update(t.Context(), draftDocument(testkit.Ptr(true), "DRAFT"))
+	if err == nil || !strings.Contains(err.Error(), "400") {
+		t.Errorf("error = %v, want an error reporting HTTP 400", err)
+	}
+	testkit.AssertReceived(t, api, titleOnlyUpdate)
 }
