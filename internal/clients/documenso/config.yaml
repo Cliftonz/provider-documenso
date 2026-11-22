@@ -32,6 +32,7 @@ output-options:
     - envelope-create
     - envelope-update
     - envelope-delete
+    - envelope-distribute
     - folder-findFolders
     - folder-createFolder
     - folder-updateFolder

@@ -31,6 +31,7 @@ spec:
   forProvider:
     type: DOCUMENT
     title: managed by provider-documenso
+    distribute: true
 ---
 apiVersion: envelopeitem.documenso.m.clifton.quest/v1alpha1
 kind: EnvelopeItem

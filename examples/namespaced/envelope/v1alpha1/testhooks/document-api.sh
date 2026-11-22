@@ -8,6 +8,15 @@ MR=envelope.envelope.documenso.m.clifton.quest/example-document
 object() {
   get "/envelope/$(at id)"
 }
-CREATED='.type == "DOCUMENT" and .status == "DRAFT" and .title == "managed by provider-documenso"'
+CREATED='.type == "DOCUMENT" and .status == "PENDING" and .title == "managed by provider-documenso"'
 UPDATED='.title == "updated by uptest"'
+if [ "${1:-created}" = created ]; then
+  for _ in $(seq 60); do
+    if assert_api created; then
+      exit 0
+    fi
+    sleep 5
+  done
+  exit 1
+fi
 assert_api "$@"

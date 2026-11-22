@@ -122,6 +122,10 @@ func TestEnvelopeValidation(t *testing.T) {
 			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", TemplateType: testkit.Ptr("PRIVATE")},
 			want:   "templateType applies only to templates",
 		},
+		"distribute-on-template": {
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "TEMPLATE", Distribute: testkit.Ptr(true)},
+			want:   "distribute applies only to documents",
+		},
 	}
 	for name, tc := range rejected {
 		t.Run(name, func(t *testing.T) {
@@ -151,6 +155,13 @@ func TestEnvelopeValidation(t *testing.T) {
 
 	t.Run("a document without templateType is accepted", func(t *testing.T) {
 		e := envelope("document", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT"})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Errorf("create error = %v, want none", err)
+		}
+	})
+
+	t.Run("a document with distribute is accepted", func(t *testing.T) {
+		e := envelope("distributed-document", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Distribute: testkit.Ptr(true)})
 		if err := kube.Create(t.Context(), e); err != nil {
 			t.Errorf("create error = %v, want none", err)
 		}

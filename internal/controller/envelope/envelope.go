@@ -52,6 +52,17 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 	if o.Type != fp.Type {
 		return managed.ExternalObservation{}, fmt.Errorf("envelope %s is a %s, spec says %s", id, o.Type, fp.Type)
 	}
+	lateInitialized := lateInitializeExceptFolderAndEmptyAuth(fp, remoteParameters(o))
+	cr.Status.AtProvider = o
+	cr.SetConditions(xpv2.Available())
+	return managed.ExternalObservation{
+		ResourceExists:          true,
+		ResourceUpToDate:        fieldsUpToDate(cr) && !distributePending(cr),
+		ResourceLateInitialized: lateInitialized,
+	}, nil
+}
+
+func remoteParameters(o v1alpha1.EnvelopeObservation) v1alpha1.EnvelopeParameters {
 	remote := kit.MustConvert[v1alpha1.EnvelopeParameters](map[string]any{
 		"title":            o.Title,
 		"externalId":       o.ExternalID,
@@ -62,19 +73,21 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 		"templateType":     o.TemplateType,
 		"meta":             o.DocumentMeta,
 	})
-	if fp.Type == "DOCUMENT" {
+	if o.Type == "DOCUMENT" {
 		remote.TemplateType = nil
 	}
-	lateInitialized := lateInitializeExceptFolderAndEmptyAuth(fp, remote)
-	desired := *fp
-	desired.Type, desired.FolderIDRef, desired.FolderIDSelector = "", nil, nil
-	cr.Status.AtProvider = o
-	cr.SetConditions(xpv2.Available())
-	return managed.ExternalObservation{
-		ResourceExists:          true,
-		ResourceUpToDate:        kit.SameJSON(desired, remote),
-		ResourceLateInitialized: lateInitialized,
-	}, nil
+	return remote
+}
+
+func fieldsUpToDate(cr *v1alpha1.Envelope) bool {
+	desired := cr.Spec.ForProvider
+	desired.Type, desired.FolderIDRef, desired.FolderIDSelector, desired.Distribute = "", nil, nil, nil
+	return kit.SameJSON(desired, remoteParameters(cr.Status.AtProvider))
+}
+
+func distributePending(cr *v1alpha1.Envelope) bool {
+	fp := cr.Spec.ForProvider
+	return fp.Type == "DOCUMENT" && kit.Value(fp.Distribute) && cr.Status.AtProvider.Status == "DRAFT"
 }
 
 func lateInitializeExceptFolderAndEmptyAuth(fp *v1alpha1.EnvelopeParameters, remote v1alpha1.EnvelopeParameters) bool {
@@ -90,7 +103,7 @@ func lateInitializeExceptFolderAndEmptyAuth(fp *v1alpha1.EnvelopeParameters, rem
 
 func (e *external) Create(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalCreation, error) {
 	p := cr.Spec.ForProvider
-	p.FolderIDRef, p.FolderIDSelector, p.TemplateType = nil, nil, nil
+	p.FolderIDRef, p.FolderIDSelector, p.TemplateType, p.Distribute = nil, nil, nil, nil
 	payload := kit.MustJSON(p)
 	contentType, body := mustMultipartPayload(payload)
 	resp, err := e.client.EnvelopeCreateWithBodyWithResponse(ctx, contentType, body)
@@ -121,9 +134,35 @@ type dataWithNullFolderAndEmptyAuth struct {
 }
 
 func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalUpdate, error) {
+	distribute := distributePending(cr)
+	if !fieldsUpToDate(cr) {
+		if err := e.update(ctx, cr); err != nil {
+			return managed.ExternalUpdate{}, err
+		}
+	}
+	if distribute {
+		return managed.ExternalUpdate{}, e.distribute(ctx, cr)
+	}
+	return managed.ExternalUpdate{}, nil
+}
+
+func (e *external) distribute(ctx context.Context, cr *v1alpha1.Envelope) error {
+	id := meta.GetExternalName(cr)
+	resp, err := e.client.EnvelopeDistributeWithResponse(ctx, documenso.EnvelopeDistributeJSONRequestBody{EnvelopeId: id})
+	if err != nil {
+		return err
+	}
+	if err := kit.CheckStatus(fmt.Sprintf("distribute envelope %q", id), resp); err != nil {
+		return err
+	}
+	cr.Status.AtProvider.Status = "PENDING"
+	return nil
+}
+
+func (e *external) update(ctx context.Context, cr *v1alpha1.Envelope) error {
 	id := meta.GetExternalName(cr)
 	data := cr.Spec.ForProvider
-	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta = "", nil, nil, nil
+	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta, data.Distribute = "", nil, nil, nil, nil
 	body := kit.MustJSON(struct {
 		EnvelopeID string                         `json:"envelopeId"`
 		Data       dataWithNullFolderAndEmptyAuth `json:"data"`
@@ -136,12 +175,12 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.E
 	}, cr.Spec.ForProvider.Meta})
 	resp, err := e.client.EnvelopeUpdateWithBodyWithResponse(ctx, "application/json", bytes.NewReader(body))
 	if err != nil {
-		return managed.ExternalUpdate{}, err
+		return err
 	}
 	if err := kit.CheckStatus(fmt.Sprintf("update envelope %q", id), resp); err != nil {
-		return managed.ExternalUpdate{}, err
+		return err
 	}
-	return managed.ExternalUpdate{}, json.Unmarshal(resp.Body, &cr.Status.AtProvider)
+	return json.Unmarshal(resp.Body, &cr.Status.AtProvider)
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalDelete, error) {

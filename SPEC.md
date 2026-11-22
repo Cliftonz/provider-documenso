@@ -24,7 +24,7 @@ SPDX-License-Identifier: Apache-2.0
 
 First release, `v0.1.0`: the six kinds in section 4.2.
 
-Out of scope: the deprecated Document, Template and DirectLink APIs; creating documents from templates (`/envelope/use`); distributing, redistributing and cancelling envelopes; cluster-scoped managed resources and Crossplane v1.
+Out of scope: the deprecated Document, Template and DirectLink APIs; creating documents from templates (`/envelope/use`); redistributing and cancelling envelopes; cluster-scoped managed resources and Crossplane v1.
 
 ## 2. Architecture
 
@@ -63,7 +63,7 @@ Provider configuration lives in `documenso.m.clifton.quest/v1beta1`: `ProviderCo
 | Kind | Documenso endpoints | External name |
 |---|---|---|
 | `Folder` | `GET /folder`, `POST /folder/create`, `/folder/update`, `/folder/delete` | folder `id` returned by create |
-| `Envelope` | `GET /envelope/{envelopeId}`, `POST /envelope/create`, `/envelope/update`, `/envelope/delete` | envelope `id` returned by create |
+| `Envelope` | `GET /envelope/{envelopeId}`, `POST /envelope/create`, `/envelope/update`, `/envelope/delete`, `/envelope/distribute` | envelope `id` returned by create |
 | `EnvelopeRecipient` | `GET /envelope/recipient/{recipientId}`, `POST /envelope/recipient/create-many`, `/update-many`, `/delete` | numeric recipient `id` returned by create |
 | `EnvelopeAttachment` | `GET /envelope/attachment`, `POST /envelope/attachment/create`, `/update`, `/delete` | attachment `id` returned by create |
 | `EnvelopeItem` | `GET /envelope/{envelopeId}` (items read from the envelope), `POST /envelope/item/create-many`, `/update-many`, `/delete` | item `id` returned by create |
@@ -72,7 +72,7 @@ Provider configuration lives in `documenso.m.clifton.quest/v1beta1`: `ProviderCo
 Spec fields, in brief:
 
 - `Folder`: `name`, `parentId` (reference to a Folder), `type`, `visibility`, `pinned`.
-- `Envelope`: a template or a document; `title`, `type` (TEMPLATE or DOCUMENT, default TEMPLATE, immutable), `externalId`, `visibility`, `globalAccessAuth`, `globalActionAuth`, `folderId` (reference to a Folder), `templateType` (templates only), and `meta` holding the scalar document meta and `emailSettings`.
+- `Envelope`: a template or a document; `title`, `type` (TEMPLATE or DOCUMENT, default TEMPLATE, immutable), `externalId`, `visibility`, `globalAccessAuth`, `globalActionAuth`, `folderId` (reference to a Folder), `templateType` (templates only), `meta` holding the scalar document meta and `emailSettings`, and `distribute` (documents only): when true and the document is still DRAFT it is sent to its recipients once, and nothing is sent again after it leaves DRAFT, even if `distribute` changes.
 - `EnvelopeRecipient`: `envelopeId`, `email`, `name`, `role`, `signingOrder`, `accessAuth`, `actionAuth`.
 - `EnvelopeAttachment`: `envelopeId`, `label`, `url`.
 - `EnvelopeItem`: `envelopeId`, `fileSecretRef` naming a Secret key whose bytes are the PDF and whose key is the filename, optional `title` and `order`.

@@ -11,6 +11,7 @@ import (
 )
 
 // +kubebuilder:validation:XValidation:rule="self.type != 'DOCUMENT' || !has(self.templateType)",message="templateType applies only to templates"
+// +kubebuilder:validation:XValidation:rule="self.type != 'TEMPLATE' || !has(self.distribute) || !self.distribute",message="distribute applies only to documents"
 type EnvelopeParameters struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
@@ -61,6 +62,10 @@ type EnvelopeParameters struct {
 	// Meta fields are each late-initialized from the remote envelope when omitted.
 	// +optional
 	Meta *EnvelopeMeta `json:"meta,omitempty"`
+
+	// Distribute sends a draft document to its recipients once; nothing is sent after the document leaves DRAFT.
+	// +optional
+	Distribute *bool `json:"distribute,omitempty"`
 }
 
 type EnvelopeMeta struct {

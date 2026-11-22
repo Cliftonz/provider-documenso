@@ -1677,6 +1677,183 @@ func (e EnvelopeCreateMultipartBodyPayloadVisibility) Valid() bool {
 	}
 }
 
+// Defines values for EnvelopeDistributeJSONBodyMetaDateFormat.
+const (
+	EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyy              EnvelopeDistributeJSONBodyMetaDateFormat = "dd-MM-yyyy"
+	EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyy1             EnvelopeDistributeJSONBodyMetaDateFormat = "dd.MM.yyyy"
+	EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyyHHMm          EnvelopeDistributeJSONBodyMetaDateFormat = "dd-MM-yyyy HH:mm"
+	EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyyHHMm1         EnvelopeDistributeJSONBodyMetaDateFormat = "dd.MM.yyyy HH:mm"
+	EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyyHhMmA         EnvelopeDistributeJSONBodyMetaDateFormat = "dd-MM-yyyy hh:mm a"
+	EnvelopeDistributeJSONBodyMetaDateFormatDdMMyyyy              EnvelopeDistributeJSONBodyMetaDateFormat = "dd/MM/yyyy"
+	EnvelopeDistributeJSONBodyMetaDateFormatDdMMyyyyHHMm          EnvelopeDistributeJSONBodyMetaDateFormat = "dd/MM/yyyy HH:mm"
+	EnvelopeDistributeJSONBodyMetaDateFormatDdMMyyyyHhMmA         EnvelopeDistributeJSONBodyMetaDateFormat = "dd/MM/yyyy hh:mm a"
+	EnvelopeDistributeJSONBodyMetaDateFormatEEEEMMMMDdYyyy        EnvelopeDistributeJSONBodyMetaDateFormat = "EEEE, MMMM dd, yyyy"
+	EnvelopeDistributeJSONBodyMetaDateFormatEEEEMMMMDdYyyyHHMm    EnvelopeDistributeJSONBodyMetaDateFormat = "EEEE, MMMM dd, yyyy HH:mm"
+	EnvelopeDistributeJSONBodyMetaDateFormatEEEEMMMMDdYyyyHhMmA   EnvelopeDistributeJSONBodyMetaDateFormat = "EEEE, MMMM dd, yyyy hh:mm a"
+	EnvelopeDistributeJSONBodyMetaDateFormatMMMMDdYyyy            EnvelopeDistributeJSONBodyMetaDateFormat = "MMMM dd, yyyy"
+	EnvelopeDistributeJSONBodyMetaDateFormatMMMMDdYyyyHHMm        EnvelopeDistributeJSONBodyMetaDateFormat = "MMMM dd, yyyy HH:mm"
+	EnvelopeDistributeJSONBodyMetaDateFormatMMMMDdYyyyHhMmA       EnvelopeDistributeJSONBodyMetaDateFormat = "MMMM dd, yyyy hh:mm a"
+	EnvelopeDistributeJSONBodyMetaDateFormatMMddyyyy              EnvelopeDistributeJSONBodyMetaDateFormat = "MM/dd/yyyy"
+	EnvelopeDistributeJSONBodyMetaDateFormatMMddyyyyHHMm          EnvelopeDistributeJSONBodyMetaDateFormat = "MM/dd/yyyy HH:mm"
+	EnvelopeDistributeJSONBodyMetaDateFormatMMddyyyyHhMmA         EnvelopeDistributeJSONBodyMetaDateFormat = "MM/dd/yyyy hh:mm a"
+	EnvelopeDistributeJSONBodyMetaDateFormatYyMMDd                EnvelopeDistributeJSONBodyMetaDateFormat = "yy-MM-dd"
+	EnvelopeDistributeJSONBodyMetaDateFormatYyMMDdHHMm            EnvelopeDistributeJSONBodyMetaDateFormat = "yy-MM-dd HH:mm"
+	EnvelopeDistributeJSONBodyMetaDateFormatYyMMDdHhMmA           EnvelopeDistributeJSONBodyMetaDateFormat = "yy-MM-dd hh:mm a"
+	EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDd              EnvelopeDistributeJSONBodyMetaDateFormat = "yyyy-MM-dd"
+	EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDdHHMm          EnvelopeDistributeJSONBodyMetaDateFormat = "yyyy-MM-dd HH:mm"
+	EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDdHHMmSs        EnvelopeDistributeJSONBodyMetaDateFormat = "yyyy-MM-dd HH:mm:ss"
+	EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDdHhMmA         EnvelopeDistributeJSONBodyMetaDateFormat = "yyyy-MM-dd hh:mm a"
+	EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDdTHHMmSsSSSXXX EnvelopeDistributeJSONBodyMetaDateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeDistributeJSONBodyMetaDateFormat enum.
+func (e EnvelopeDistributeJSONBodyMetaDateFormat) Valid() bool {
+	switch e {
+	case EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyy:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyy1:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyyHHMm:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyyHHMm1:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatDdMMYyyyHhMmA:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatDdMMyyyy:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatDdMMyyyyHHMm:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatDdMMyyyyHhMmA:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatEEEEMMMMDdYyyy:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatEEEEMMMMDdYyyyHHMm:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatEEEEMMMMDdYyyyHhMmA:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatMMMMDdYyyy:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatMMMMDdYyyyHHMm:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatMMMMDdYyyyHhMmA:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatMMddyyyy:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatMMddyyyyHHMm:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatMMddyyyyHhMmA:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatYyMMDd:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatYyMMDdHHMm:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatYyMMDdHhMmA:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDd:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDdHHMm:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDdHHMmSs:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDdHhMmA:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDateFormatYyyyMMDdTHHMmSsSSSXXX:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeDistributeJSONBodyMetaDistributionMethod.
+const (
+	EnvelopeDistributeJSONBodyMetaDistributionMethodEMAIL EnvelopeDistributeJSONBodyMetaDistributionMethod = "EMAIL"
+	EnvelopeDistributeJSONBodyMetaDistributionMethodNONE  EnvelopeDistributeJSONBodyMetaDistributionMethod = "NONE"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeDistributeJSONBodyMetaDistributionMethod enum.
+func (e EnvelopeDistributeJSONBodyMetaDistributionMethod) Valid() bool {
+	switch e {
+	case EnvelopeDistributeJSONBodyMetaDistributionMethodEMAIL:
+		return true
+	case EnvelopeDistributeJSONBodyMetaDistributionMethodNONE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeDistributeJSONBodyMetaLanguage.
+const (
+	EnvelopeDistributeJSONBodyMetaLanguageDe   EnvelopeDistributeJSONBodyMetaLanguage = "de"
+	EnvelopeDistributeJSONBodyMetaLanguageEn   EnvelopeDistributeJSONBodyMetaLanguage = "en"
+	EnvelopeDistributeJSONBodyMetaLanguageEs   EnvelopeDistributeJSONBodyMetaLanguage = "es"
+	EnvelopeDistributeJSONBodyMetaLanguageFr   EnvelopeDistributeJSONBodyMetaLanguage = "fr"
+	EnvelopeDistributeJSONBodyMetaLanguageIt   EnvelopeDistributeJSONBodyMetaLanguage = "it"
+	EnvelopeDistributeJSONBodyMetaLanguageJa   EnvelopeDistributeJSONBodyMetaLanguage = "ja"
+	EnvelopeDistributeJSONBodyMetaLanguageKo   EnvelopeDistributeJSONBodyMetaLanguage = "ko"
+	EnvelopeDistributeJSONBodyMetaLanguageNl   EnvelopeDistributeJSONBodyMetaLanguage = "nl"
+	EnvelopeDistributeJSONBodyMetaLanguagePl   EnvelopeDistributeJSONBodyMetaLanguage = "pl"
+	EnvelopeDistributeJSONBodyMetaLanguagePtBR EnvelopeDistributeJSONBodyMetaLanguage = "pt-BR"
+	EnvelopeDistributeJSONBodyMetaLanguageZh   EnvelopeDistributeJSONBodyMetaLanguage = "zh"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeDistributeJSONBodyMetaLanguage enum.
+func (e EnvelopeDistributeJSONBodyMetaLanguage) Valid() bool {
+	switch e {
+	case EnvelopeDistributeJSONBodyMetaLanguageDe:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguageEn:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguageEs:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguageFr:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguageIt:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguageJa:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguageKo:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguageNl:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguagePl:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguagePtBR:
+		return true
+	case EnvelopeDistributeJSONBodyMetaLanguageZh:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeDistribute200JSONResponseBodyRecipientsRole.
+const (
+	EnvelopeDistribute200JSONResponseBodyRecipientsRoleAPPROVER  EnvelopeDistribute200JSONResponseBodyRecipientsRole = "APPROVER"
+	EnvelopeDistribute200JSONResponseBodyRecipientsRoleASSISTANT EnvelopeDistribute200JSONResponseBodyRecipientsRole = "ASSISTANT"
+	EnvelopeDistribute200JSONResponseBodyRecipientsRoleCC        EnvelopeDistribute200JSONResponseBodyRecipientsRole = "CC"
+	EnvelopeDistribute200JSONResponseBodyRecipientsRoleSIGNER    EnvelopeDistribute200JSONResponseBodyRecipientsRole = "SIGNER"
+	EnvelopeDistribute200JSONResponseBodyRecipientsRoleVIEWER    EnvelopeDistribute200JSONResponseBodyRecipientsRole = "VIEWER"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeDistribute200JSONResponseBodyRecipientsRole enum.
+func (e EnvelopeDistribute200JSONResponseBodyRecipientsRole) Valid() bool {
+	switch e {
+	case EnvelopeDistribute200JSONResponseBodyRecipientsRoleAPPROVER:
+		return true
+	case EnvelopeDistribute200JSONResponseBodyRecipientsRoleASSISTANT:
+		return true
+	case EnvelopeDistribute200JSONResponseBodyRecipientsRoleCC:
+		return true
+	case EnvelopeDistribute200JSONResponseBodyRecipientsRoleSIGNER:
+		return true
+	case EnvelopeDistribute200JSONResponseBodyRecipientsRoleVIEWER:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvelopeFieldCreateManyJSONBodyData00FieldMetaOverflow.
 const (
 	EnvelopeFieldCreateManyJSONBodyData00FieldMetaOverflowAuto       EnvelopeFieldCreateManyJSONBodyData00FieldMetaOverflow = "auto"
@@ -9778,6 +9955,45 @@ type EnvelopeDeleteJSONBody struct {
 	EnvelopeId string `json:"envelopeId"`
 }
 
+// EnvelopeDistributeJSONBody defines parameters for EnvelopeDistribute.
+type EnvelopeDistributeJSONBody struct {
+	EnvelopeId string `json:"envelopeId"`
+	Meta       *struct {
+		DateFormat         *EnvelopeDistributeJSONBodyMetaDateFormat         `json:"dateFormat,omitempty"`
+		DistributionMethod *EnvelopeDistributeJSONBodyMetaDistributionMethod `json:"distributionMethod,omitempty"`
+		EmailId            nullable.Nullable[string]                         `json:"emailId,omitempty"`
+		EmailReplyTo       nullable.Nullable[string]                         `json:"emailReplyTo,omitempty"`
+		EmailSettings      nullable.Nullable[struct {
+			DocumentCompleted       *bool `json:"documentCompleted,omitempty"`
+			DocumentDeleted         *bool `json:"documentDeleted,omitempty"`
+			DocumentPending         *bool `json:"documentPending,omitempty"`
+			OwnerDocumentCompleted  *bool `json:"ownerDocumentCompleted,omitempty"`
+			OwnerDocumentCreated    *bool `json:"ownerDocumentCreated,omitempty"`
+			OwnerRecipientExpired   *bool `json:"ownerRecipientExpired,omitempty"`
+			RecipientRemoved        *bool `json:"recipientRemoved,omitempty"`
+			RecipientSigned         *bool `json:"recipientSigned,omitempty"`
+			RecipientSigningRequest *bool `json:"recipientSigningRequest,omitempty"`
+		}] `json:"emailSettings,omitempty"`
+		Language    *EnvelopeDistributeJSONBodyMetaLanguage `json:"language,omitempty"`
+		Message     *string                                 `json:"message,omitempty"`
+		RedirectUrl *string                                 `json:"redirectUrl,omitempty"`
+		Subject     *string                                 `json:"subject,omitempty"`
+		Timezone    *string                                 `json:"timezone,omitempty"`
+	} `json:"meta,omitempty"`
+}
+
+// EnvelopeDistributeJSONBodyMetaDateFormat defines parameters for EnvelopeDistribute.
+type EnvelopeDistributeJSONBodyMetaDateFormat string
+
+// EnvelopeDistributeJSONBodyMetaDistributionMethod defines parameters for EnvelopeDistribute.
+type EnvelopeDistributeJSONBodyMetaDistributionMethod string
+
+// EnvelopeDistributeJSONBodyMetaLanguage defines parameters for EnvelopeDistribute.
+type EnvelopeDistributeJSONBodyMetaLanguage string
+
+// EnvelopeDistribute200JSONResponseBodyRecipientsRole defines parameters for EnvelopeDistribute.
+type EnvelopeDistribute200JSONResponseBodyRecipientsRole string
+
 // EnvelopeFieldCreateManyJSONBody defines parameters for EnvelopeFieldCreateMany.
 type EnvelopeFieldCreateManyJSONBody struct {
 	Data       []EnvelopeFieldCreateManyJSONBody_Data_Item `json:"data"`
@@ -12589,6 +12805,9 @@ type EnvelopeCreateMultipartRequestBody EnvelopeCreateMultipartBody
 
 // EnvelopeDeleteJSONRequestBody defines body for EnvelopeDelete for application/json ContentType.
 type EnvelopeDeleteJSONRequestBody EnvelopeDeleteJSONBody
+
+// EnvelopeDistributeJSONRequestBody defines body for EnvelopeDistribute for application/json ContentType.
+type EnvelopeDistributeJSONRequestBody EnvelopeDistributeJSONBody
 
 // EnvelopeFieldCreateManyJSONRequestBody defines body for EnvelopeFieldCreateMany for application/json ContentType.
 type EnvelopeFieldCreateManyJSONRequestBody EnvelopeFieldCreateManyJSONBody
@@ -16986,6 +17205,24 @@ type ClientInterface interface {
 	// Corresponds with POST /envelope/delete (the `EnvelopeDelete` operationId).
 	EnvelopeDelete(ctx context.Context, body EnvelopeDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// EnvelopeDistributeWithBody Distribute envelope
+	//
+	// Send the envelope to recipients based on your distribution method.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /envelope/distribute (the `EnvelopeDistribute` operationId).
+	EnvelopeDistributeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EnvelopeDistribute Distribute envelope
+	//
+	// Send the envelope to recipients based on your distribution method.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /envelope/distribute (the `EnvelopeDistribute` operationId).
+	EnvelopeDistribute(ctx context.Context, body EnvelopeDistributeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// EnvelopeFieldCreateManyWithBody Create envelope fields
 	//
 	// Create multiple fields for an envelope.
@@ -17435,6 +17672,44 @@ func (c *Client) EnvelopeDeleteWithBody(ctx context.Context, contentType string,
 // Corresponds with POST /envelope/delete (the `EnvelopeDelete` operationId).
 func (c *Client) EnvelopeDelete(ctx context.Context, body EnvelopeDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEnvelopeDeleteRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EnvelopeDistributeWithBody Distribute envelope
+//
+// Send the envelope to recipients based on your distribution method.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /envelope/distribute (the `EnvelopeDistribute` operationId).
+func (c *Client) EnvelopeDistributeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvelopeDistributeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EnvelopeDistribute Distribute envelope
+//
+// Send the envelope to recipients based on your distribution method.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /envelope/distribute (the `EnvelopeDistribute` operationId).
+func (c *Client) EnvelopeDistribute(ctx context.Context, body EnvelopeDistributeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvelopeDistributeRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -18413,6 +18688,46 @@ func NewEnvelopeDeleteRequestWithBody(server string, contentType string, body io
 	return req, nil
 }
 
+// NewEnvelopeDistributeRequest calls the generic EnvelopeDistribute builder with application/json body
+func NewEnvelopeDistributeRequest(server string, body EnvelopeDistributeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewEnvelopeDistributeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewEnvelopeDistributeRequestWithBody constructs an http.Request for the EnvelopeDistribute method, with any body, and a specified content type
+func NewEnvelopeDistributeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/envelope/distribute")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewEnvelopeFieldCreateManyRequest calls the generic EnvelopeFieldCreateMany builder with application/json body
 func NewEnvelopeFieldCreateManyRequest(server string, body EnvelopeFieldCreateManyJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -19268,6 +19583,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /envelope/delete (the `EnvelopeDelete` operationId).
 	EnvelopeDeleteWithResponse(ctx context.Context, body EnvelopeDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*EnvelopeDeleteResponse, error)
+
+	// EnvelopeDistributeWithBodyWithResponse Distribute envelope
+	//
+	// Send the envelope to recipients based on your distribution method.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /envelope/distribute (the `EnvelopeDistribute` operationId).
+	EnvelopeDistributeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnvelopeDistributeResponse, error)
+
+	// EnvelopeDistributeWithResponse Distribute envelope
+	//
+	// Send the envelope to recipients based on your distribution method.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /envelope/distribute (the `EnvelopeDistribute` operationId).
+	EnvelopeDistributeWithResponse(ctx context.Context, body EnvelopeDistributeJSONRequestBody, reqEditors ...RequestEditorFn) (*EnvelopeDistributeResponse, error)
 
 	// EnvelopeFieldCreateManyWithBodyWithResponse Create envelope fields
 	//
@@ -20542,6 +20875,147 @@ func (r EnvelopeDeleteResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r EnvelopeDeleteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EnvelopeDistributeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Id         string `json:"id"`
+		Recipients []struct {
+			Email        string                                              `json:"email"`
+			Id           float32                                             `json:"id"`
+			Name         string                                              `json:"name"`
+			Role         EnvelopeDistribute200JSONResponseBodyRecipientsRole `json:"role"`
+			SigningOrder nullable.Nullable[float32]                          `json:"signingOrder"`
+			SigningUrl   string                                              `json:"signingUrl"`
+			Token        string                                              `json:"token"`
+		} `json:"recipients"`
+		Success bool `json:"success"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EnvelopeDistributeResponse) GetJSON200() *struct {
+	Id         string `json:"id"`
+	Recipients []struct {
+		Email        string                                              `json:"email"`
+		Id           float32                                             `json:"id"`
+		Name         string                                              `json:"name"`
+		Role         EnvelopeDistribute200JSONResponseBodyRecipientsRole `json:"role"`
+		SigningOrder nullable.Nullable[float32]                          `json:"signingOrder"`
+		SigningUrl   string                                              `json:"signingUrl"`
+		Token        string                                              `json:"token"`
+	} `json:"recipients"`
+	Success bool `json:"success"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r EnvelopeDistributeResponse) GetJSON400() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r EnvelopeDistributeResponse) GetJSON401() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r EnvelopeDistributeResponse) GetJSON403() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r EnvelopeDistributeResponse) GetJSON500() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r EnvelopeDistributeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EnvelopeDistributeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EnvelopeDistributeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EnvelopeDistributeResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23476,6 +23950,36 @@ func (c *ClientWithResponses) EnvelopeDeleteWithResponse(ctx context.Context, bo
 	return ParseEnvelopeDeleteResponse(rsp)
 }
 
+// EnvelopeDistributeWithBodyWithResponse Distribute envelope
+//
+// Send the envelope to recipients based on your distribution method.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /envelope/distribute (the `EnvelopeDistribute` operationId).
+func (c *ClientWithResponses) EnvelopeDistributeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnvelopeDistributeResponse, error) {
+	rsp, err := c.EnvelopeDistributeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvelopeDistributeResponse(rsp)
+}
+
+// EnvelopeDistributeWithResponse Distribute envelope
+//
+// Send the envelope to recipients based on your distribution method.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /envelope/distribute (the `EnvelopeDistribute` operationId).
+func (c *ClientWithResponses) EnvelopeDistributeWithResponse(ctx context.Context, body EnvelopeDistributeJSONRequestBody, reqEditors ...RequestEditorFn) (*EnvelopeDistributeResponse, error) {
+	rsp, err := c.EnvelopeDistribute(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvelopeDistributeResponse(rsp)
+}
+
 // EnvelopeFieldCreateManyWithBodyWithResponse Create envelope fields
 //
 // Create multiple fields for an envelope.
@@ -24499,6 +25003,96 @@ func ParseEnvelopeDeleteResponse(rsp *http.Response) (*EnvelopeDeleteResponse, e
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
+			Success bool `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEnvelopeDistributeResponse parses an HTTP response from a EnvelopeDistributeWithResponse call
+func ParseEnvelopeDistributeResponse(rsp *http.Response) (*EnvelopeDistributeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EnvelopeDistributeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Id         string `json:"id"`
+			Recipients []struct {
+				Email        string                                              `json:"email"`
+				Id           float32                                             `json:"id"`
+				Name         string                                              `json:"name"`
+				Role         EnvelopeDistribute200JSONResponseBodyRecipientsRole `json:"role"`
+				SigningOrder nullable.Nullable[float32]                          `json:"signingOrder"`
+				SigningUrl   string                                              `json:"signingUrl"`
+				Token        string                                              `json:"token"`
+			} `json:"recipients"`
 			Success bool `json:"success"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {

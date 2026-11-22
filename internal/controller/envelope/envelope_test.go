@@ -483,3 +483,122 @@ func TestDeleteServerErrorIsAnError(t *testing.T) {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
 }
+
+const distributedJSON = `{"success":true,"id":"envelope_ctyebzxbbibooztr","recipients":[{"id":1,"name":"Jane Signer","email":"jane.signer@example.com","token":"Pze6qySp-hLgX24iFTIJN","role":"SIGNER","signingOrder":1,"signingUrl":"http://localhost:30300/sign/Pze6qySp-hLgX24iFTIJN"}]}`
+
+var distributeRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/distribute", Body: map[string]any{"envelopeId": envelopeID}}
+
+func documentJSON(status string) string {
+	return strings.NewReplacer(`"type":"TEMPLATE"`, `"type":"DOCUMENT"`, `"status":"DRAFT"`, `"status":"`+status+`"`).Replace(ndaJSON)
+}
+
+func distributedDocumentSpec() v1alpha1.EnvelopeParameters {
+	fp := ndaSpec()
+	fp.Type = document
+	fp.TemplateType = nil
+	fp.Distribute = testkit.Ptr(true)
+	return fp
+}
+
+func TestObserveDraftDocumentToDistributeIsNotUpToDate(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("DRAFT")}}
+	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, distributedDocumentSpec()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: false}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("observation = %+v, want %+v", got, want)
+	}
+}
+
+func TestObservePendingDocumentToDistributeIsUpToDate(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("PENDING")}}
+	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, distributedDocumentSpec()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("observation = %+v, want %+v", got, want)
+	}
+}
+
+func TestCreateDocumentNeverSendsDistribute(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
+	cr := newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document, Distribute: testkit.Ptr(true)})
+	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{
+		Method:     http.MethodPost,
+		Path:       "/api/v2/envelope/create",
+		FormFields: []string{"payload"},
+		Body:       map[string]any{titleKey: ndaTitle, "type": document},
+	})
+}
+
+func draftDocument(distribute *bool, status string) *v1alpha1.Envelope {
+	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document, Distribute: distribute})
+	cr.Status.AtProvider.Status = status
+	return cr
+}
+
+func TestUpdateDistributesOnceAfterTheRegularUpdate(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, distributedJSON}}
+	cr := draftDocument(testkit.Ptr(true), "DRAFT")
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, titleOnlyUpdate, distributeRequest)
+	if s := cr.Status.AtProvider.Status; s != "PENDING" {
+		t.Errorf("status = %q, want PENDING", s)
+	}
+}
+
+func TestUpdateDistributesAloneWhenNothingElseChanged(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("DRAFT"), distributedJSON}}
+	e := connectTo(t, api)
+	cr := newEnvelope(envelopeID, distributedDocumentSpec())
+	if _, err := e.Observe(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}, distributeRequest)
+}
+
+func TestUpdateDoesNotDistribute(t *testing.T) {
+	cases := map[string]*v1alpha1.Envelope{
+		"AlreadyPending":  draftDocument(testkit.Ptr(true), "PENDING"),
+		"DistributeUnset": draftDocument(nil, "DRAFT"),
+		"DistributeFalse": draftDocument(testkit.Ptr(false), "DRAFT"),
+		"Template":        newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: template, Distribute: testkit.Ptr(true)}),
+	}
+	cases["Template"].Status.AtProvider.Status = "DRAFT"
+	for name, cr := range cases {
+		t.Run(name, func(t *testing.T) {
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
+			if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+				t.Fatal(err)
+			}
+			testkit.AssertReceived(t, api, titleOnlyUpdate)
+		})
+	}
+}
+
+func TestUpdateDistributeRejectedIsAnError(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("DRAFT"), `{"message":"Signers must have at least one signature field."}`}}
+	e := connectTo(t, api)
+	cr := newEnvelope(envelopeID, distributedDocumentSpec())
+	if _, err := e.Observe(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	api.Status = http.StatusBadRequest
+	_, err := e.Update(t.Context(), cr)
+	if err == nil || !strings.Contains(err.Error(), "400") {
+		t.Errorf("error = %v, want an error reporting HTTP 400", err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}, distributeRequest)
+}

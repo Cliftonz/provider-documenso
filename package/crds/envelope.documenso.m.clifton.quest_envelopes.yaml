@@ -57,6 +57,10 @@ spec:
             properties:
               forProvider:
                 properties:
+                  distribute:
+                    description: Distribute sends a draft document to its recipients
+                      once; nothing is sent after the document leaves DRAFT.
+                    type: boolean
                   externalId:
                     description: ExternalID is late-initialized from the remote envelope
                       when omitted.
@@ -301,6 +305,8 @@ spec:
                 x-kubernetes-validations:
                 - message: templateType applies only to templates
                   rule: self.type != 'DOCUMENT' || !has(self.templateType)
+                - message: distribute applies only to documents
+                  rule: self.type != 'TEMPLATE' || !has(self.distribute) || !self.distribute
               managementPolicies:
                 default:
                 - '*'
