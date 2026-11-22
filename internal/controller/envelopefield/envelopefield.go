@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -76,7 +77,9 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	o := f.observation()
 	remote := kit.MustConvert[placement](o)
 	fp := &cr.Spec.ForProvider
-	lateInitialized := kit.LateInitialize(fp, kit.MustConvert[v1alpha1.EnvelopeFieldParameters](remote))
+	source := remote
+	source.FieldMeta = onlyAllowedProps(fp.Type, remote.FieldMeta)
+	lateInitialized := kit.LateInitialize(fp, kit.MustConvert[v1alpha1.EnvelopeFieldParameters](source))
 	cr.Status.AtProvider = o
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
@@ -84,6 +87,16 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 		ResourceUpToDate:        kit.SameJSON(kit.MustConvert[placement](*fp), remote),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
+}
+
+func onlyAllowedProps(fieldType string, m *v1alpha1.FieldMeta) *v1alpha1.FieldMeta {
+	props := kit.MustConvert[map[string]any](m)
+	for name := range props {
+		if !slices.Contains(v1alpha1.AllowedFieldMetaProps[fieldType], name) {
+			delete(props, name)
+		}
+	}
+	return kit.MustConvert[*v1alpha1.FieldMeta](props)
 }
 
 type apiFieldMeta struct {

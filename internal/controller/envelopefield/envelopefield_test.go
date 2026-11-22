@@ -387,3 +387,18 @@ func TestUpdateReflectsTheResponseInStatus(t *testing.T) {
 		t.Errorf("atProvider\n got: %s\nwant: %s", encode(t, cr.Status.AtProvider), encode(t, want))
 	}
 }
+
+func TestObserveLateInitializesOnlyMetaPropsTheTypeAllows(t *testing.T) {
+	remote := strings.Replace(textJSON, `"fieldMeta":{"label":"Company",`, `"fieldMeta":{"label":"Company","fontFamily":"handwriting",`, 1)
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{remote}}
+	fp := minimalSpec()
+	fp.FieldMeta = nil
+	cr := newField("2", fp)
+	if _, err := connectTo(t, api).Observe(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	m := cr.Spec.ForProvider.FieldMeta
+	if m == nil || m.Label == nil || *m.Label != "Company" || m.FontFamily != nil {
+		t.Errorf("forProvider.fieldMeta = %s, want label Company and no fontFamily", encode(t, m))
+	}
+}

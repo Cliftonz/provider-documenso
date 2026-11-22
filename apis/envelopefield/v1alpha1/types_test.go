@@ -185,19 +185,7 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 		{"maxValue", v1alpha1.FieldMeta{MaxValue: ptr(5.0)}},
 		{"values", v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: ptr(1), Checked: ptr(true), Value: "A"}}}},
 	}
-	allowedTypeSpecificProps := map[string][]string{
-		"SIGNATURE": nil,
-		"INITIALS":  {"textAlign", "fontFamily"},
-		"NAME":      {"textAlign"},
-		"EMAIL":     {"textAlign"},
-		"DATE":      {"textAlign"},
-		"TEXT":      {"textAlign", "verticalAlign", "characterLimit", "letterSpacing", "lineHeight", "text"},
-		"NUMBER":    {"textAlign", "verticalAlign", "letterSpacing", "lineHeight", "value", "numberFormat", "minValue", "maxValue"},
-		"RADIO":     {"direction", "values"},
-		"CHECKBOX":  {"direction", "validationLength", "validationRule", "values"},
-		"DROPDOWN":  {"defaultValue", "values"},
-	}
-	for typ, allowed := range allowedTypeSpecificProps {
+	for typ, allowed := range v1alpha1.AllowedFieldMetaProps {
 		var unsupported []string
 		for _, p := range typeSpecificProps {
 			if !slices.Contains(allowed, p.name) {
@@ -246,6 +234,7 @@ func TestEnvelopeFieldValidation(t *testing.T) {
 			p.RecipientIDSelector = &xpv2.NamespacedSelector{MatchLabels: map[string]string{"app": "nda"}}
 			p.EnvelopeItemIDSelector = &xpv2.NamespacedSelector{MatchLabels: map[string]string{"app": "nda"}}
 		}),
+		"signature-label": withTypeAndMeta("SIGNATURE", v1alpha1.FieldMeta{Label: ptr("Sign here")}),
 		"initials-supported-props": withTypeAndMeta("INITIALS", v1alpha1.FieldMeta{
 			Label: ptr("Initials"), Placeholder: ptr("AB"), Required: ptr(true), ReadOnly: ptr(false), FontSize: ptr(12.0), Overflow: ptr("crop"),
 			TextAlign: ptr("right"), FontFamily: ptr("handwriting"),
