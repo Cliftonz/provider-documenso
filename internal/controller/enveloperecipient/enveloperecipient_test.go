@@ -394,3 +394,29 @@ func TestDeleteServerErrorIsAnError(t *testing.T) {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
 }
+
+func TestUpdateRefreshesObservationFromResponse(t *testing.T) {
+	api := &fakeAPI{status: http.StatusOK, responses: []string{updatedJSON}}
+	cr := observed(minimalSpec())
+	cr.Status.AtProvider.Name = "Signer"
+	cr.Status.AtProvider.AccessAuth = []string{"ACCOUNT"}
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	want := v1alpha1.EnvelopeRecipientObservation{
+		ID:            recipientID,
+		EnvelopeID:    envelopeID,
+		Email:         "signer@example.com",
+		Name:          "Renamed",
+		Role:          "APPROVER",
+		SigningOrder:  ptr(5),
+		AccessAuth:    []string{},
+		ActionAuth:    []string{},
+		ReadStatus:    "NOT_OPENED",
+		SigningStatus: "NOT_SIGNED",
+		SendStatus:    "NOT_SENT",
+	}
+	if !reflect.DeepEqual(cr.Status.AtProvider, want) {
+		t.Errorf("atProvider\n got: %+v\nwant: %+v", cr.Status.AtProvider, want)
+	}
+}

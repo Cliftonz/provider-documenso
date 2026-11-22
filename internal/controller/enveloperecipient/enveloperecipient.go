@@ -33,6 +33,12 @@ type recipient struct {
 	} `json:"authOptions"`
 }
 
+func (r recipient) observation() v1alpha1.EnvelopeRecipientObservation {
+	o := r.EnvelopeRecipientObservation
+	o.AccessAuth, o.ActionAuth = r.AuthOptions.AccessAuth, r.AuthOptions.ActionAuth
+	return o
+}
+
 func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) (managed.ExternalObservation, error) {
 	id := meta.GetExternalName(cr)
 	if id == "" {
@@ -56,8 +62,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) 
 	if err := json.Unmarshal(resp.Body, &r); err != nil {
 		return managed.ExternalObservation{}, err
 	}
-	o := r.EnvelopeRecipientObservation
-	o.AccessAuth, o.ActionAuth = r.AuthOptions.AccessAuth, r.AuthOptions.ActionAuth
+	o := r.observation()
 	remote := withoutEnvelope(kit.MustConvert[v1alpha1.EnvelopeRecipientParameters](o))
 	fp := &cr.Spec.ForProvider
 	lateInitialized := lateInitializeKeepingEmptyAuth(fp, remote)
@@ -131,7 +136,17 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) (
 	if err != nil {
 		return managed.ExternalUpdate{}, err
 	}
-	return managed.ExternalUpdate{}, kit.CheckStatus(fmt.Sprintf("update envelope recipient %d", id), resp)
+	if err := kit.CheckStatus(fmt.Sprintf("update envelope recipient %d", id), resp); err != nil {
+		return managed.ExternalUpdate{}, err
+	}
+	var updated struct {
+		Data []recipient `json:"data"`
+	}
+	if err := json.Unmarshal(resp.Body, &updated); err != nil {
+		return managed.ExternalUpdate{}, err
+	}
+	cr.Status.AtProvider = updated.Data[0].observation()
+	return managed.ExternalUpdate{}, nil
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) (managed.ExternalDelete, error) {
