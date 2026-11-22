@@ -114,6 +114,14 @@ func TestEnvelopeValidation(t *testing.T) {
 			params: v1alpha1.EnvelopeParameters{Title: "NDA", Meta: &v1alpha1.EnvelopeMeta{Message: testkit.Ptr(strings.Repeat("m", 5001))}},
 			want:   "spec.forProvider.meta.message: Too long",
 		},
+		"bad-type": {
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "FORM"},
+			want:   `Unsupported value: "FORM"`,
+		},
+		"template-type-on-document": {
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", TemplateType: testkit.Ptr("PRIVATE")},
+			want:   "templateType applies only to templates",
+		},
 	}
 	for name, tc := range rejected {
 		t.Run(name, func(t *testing.T) {
@@ -123,6 +131,52 @@ func TestEnvelopeValidation(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("type defaults to TEMPLATE", func(t *testing.T) {
+		e := envelope("default-type", v1alpha1.EnvelopeParameters{Title: "NDA"})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+		if e.Spec.ForProvider.Type != "TEMPLATE" {
+			t.Errorf("type = %q, want TEMPLATE", e.Spec.ForProvider.Type)
+		}
+	})
+
+	t.Run("a template with templateType is accepted", func(t *testing.T) {
+		e := envelope("template-with-template-type", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "TEMPLATE", TemplateType: testkit.Ptr("PUBLIC")})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Errorf("create error = %v, want none", err)
+		}
+	})
+
+	t.Run("a document without templateType is accepted", func(t *testing.T) {
+		e := envelope("document", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT"})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Errorf("create error = %v, want none", err)
+		}
+	})
+
+	t.Run("type is immutable", func(t *testing.T) {
+		e := envelope("immutable-type", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "TEMPLATE"})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+		e.Spec.ForProvider.Type = "DOCUMENT"
+		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "type is immutable") {
+			t.Errorf("update error = %v, want it to contain %q", err, "type is immutable")
+		}
+	})
+
+	t.Run("removing type from a document is rejected", func(t *testing.T) {
+		e := envelope("document-type-removed", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT"})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+		e.Spec.ForProvider.Type = ""
+		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "type is immutable") {
+			t.Errorf("update error = %v, want it to contain %q", err, "type is immutable")
+		}
+	})
 
 	t.Run("length limits are inclusive", func(t *testing.T) {
 		e := envelope("at-limits", v1alpha1.EnvelopeParameters{

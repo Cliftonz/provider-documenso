@@ -50,6 +50,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 	}
 	remote := kit.MustConvert[v1alpha1.EnvelopeParameters](map[string]any{
 		"title":            o.Title,
+		"type":             o.Type,
 		"externalId":       o.ExternalID,
 		"visibility":       o.Visibility,
 		"globalAccessAuth": o.AuthOptions.GlobalAccessAuth,
@@ -59,6 +60,9 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 		"meta":             o.DocumentMeta,
 	})
 	fp := &cr.Spec.ForProvider
+	if fp.Type == "DOCUMENT" {
+		remote.TemplateType = nil
+	}
 	lateInitialized := lateInitializeExceptFolderAndEmptyAuth(fp, remote)
 	desired := *fp
 	desired.FolderIDRef, desired.FolderIDSelector = nil, nil
@@ -85,10 +89,7 @@ func lateInitializeExceptFolderAndEmptyAuth(fp *v1alpha1.EnvelopeParameters, rem
 func (e *external) Create(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalCreation, error) {
 	p := cr.Spec.ForProvider
 	p.FolderIDRef, p.FolderIDSelector, p.TemplateType = nil, nil, nil
-	payload := kit.MustJSON(struct {
-		v1alpha1.EnvelopeParameters
-		Type string `json:"type"`
-	}{p, "TEMPLATE"})
+	payload := kit.MustJSON(p)
 	contentType, body := mustMultipartPayload(payload)
 	resp, err := e.client.EnvelopeCreateWithBodyWithResponse(ctx, contentType, body)
 	if err != nil {
@@ -120,7 +121,7 @@ type dataWithNullFolderAndEmptyAuth struct {
 func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalUpdate, error) {
 	id := meta.GetExternalName(cr)
 	data := cr.Spec.ForProvider
-	data.FolderIDRef, data.FolderIDSelector, data.Meta = nil, nil, nil
+	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta = "", nil, nil, nil
 	body := kit.MustJSON(struct {
 		EnvelopeID string                         `json:"envelopeId"`
 		Data       dataWithNullFolderAndEmptyAuth `json:"data"`

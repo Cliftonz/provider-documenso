@@ -28,6 +28,8 @@ const (
 	fullNDATitle = "Full NDA"
 	ndaTitle     = "NDA"
 	titleKey     = "title"
+	template     = "TEMPLATE"
+	document     = "DOCUMENT"
 )
 
 func connectTo(t *testing.T, api *testkit.API) *external {
@@ -43,6 +45,7 @@ func newEnvelope(externalName string, fp v1alpha1.EnvelopeParameters) *v1alpha1.
 func ndaSpec() v1alpha1.EnvelopeParameters {
 	return v1alpha1.EnvelopeParameters{
 		Title:            fullNDATitle,
+		Type:             template,
 		ExternalID:       testkit.Ptr("nda-v1"),
 		Visibility:       testkit.Ptr("MANAGER_AND_ABOVE"),
 		GlobalAccessAuth: []string{"ACCOUNT"},
@@ -140,9 +143,9 @@ func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 	wantAt := v1alpha1.EnvelopeObservation{
 		ID:           envelopeID,
 		SecondaryID:  "template_2",
-		Type:         "TEMPLATE",
+		Type:         template,
 		Status:       "DRAFT",
-		Source:       "TEMPLATE",
+		Source:       template,
 		Visibility:   "MANAGER_AND_ABOVE",
 		TemplateType: "PRIVATE",
 		ExternalID:   testkit.Ptr("nda-v1"),
@@ -176,6 +179,26 @@ func TestObserveExistingEnvelopeLateInitializesAllButFolder(t *testing.T) {
 	}
 	if c := cr.GetCondition(xpv2.TypeReady); c.Reason != xpv2.ReasonAvailable {
 		t.Errorf("ready condition = %+v, want Available", c)
+	}
+}
+
+func TestObserveDocumentIgnoresRemoteTemplateType(t *testing.T) {
+	remote := strings.Replace(ndaJSON, `"type":"TEMPLATE"`, `"type":"DOCUMENT"`, 1)
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{remote}}
+	fp := ndaSpec()
+	fp.Type = document
+	fp.TemplateType = nil
+	cr := newEnvelope(envelopeID, fp)
+	got, err := connectTo(t, api).Observe(t.Context(), cr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("observation = %+v, want %+v", got, want)
+	}
+	if tt := cr.Spec.ForProvider.TemplateType; tt != nil {
+		t.Errorf("templateType = %q, want it left unset on a document", *tt)
 	}
 }
 
@@ -260,7 +283,7 @@ func TestCreatePostsTemplatePayloadWithoutFilesAndSetsExternalName(t *testing.T)
 		Parts:  []string{"payload"},
 		Body: map[string]any{
 			titleKey:           fullNDATitle,
-			"type":             "TEMPLATE",
+			"type":             template,
 			"externalId":       "nda-v1",
 			"visibility":       "MANAGER_AND_ABOVE",
 			"globalAccessAuth": []any{"ACCOUNT"},
@@ -301,14 +324,27 @@ var emailSettingsJSON = map[string]any{
 
 func TestCreateMinimalTemplateSendsOnlyTitleAndType(t *testing.T) {
 	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
-	if _, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
+	if _, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: template})); err != nil {
 		t.Fatal(err)
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
 		Method: http.MethodPost,
 		Path:   "/api/v2/envelope/create",
 		Parts:  []string{"payload"},
-		Body:   map[string]any{titleKey: ndaTitle, "type": "TEMPLATE"},
+		Body:   map[string]any{titleKey: ndaTitle, "type": template},
+	})
+}
+
+func TestCreateDocumentSendsDocumentType(t *testing.T) {
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
+	if _, err := connectTo(t, api).Create(t.Context(), newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document})); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{
+		Method: http.MethodPost,
+		Path:   "/api/v2/envelope/create",
+		Parts:  []string{"payload"},
+		Body:   map[string]any{titleKey: ndaTitle, "type": document},
 	})
 }
 
@@ -370,19 +406,21 @@ func TestUpdatePostsManagedFieldsAndRefreshesObservation(t *testing.T) {
 	}
 }
 
+var titleOnlyUpdate = testkit.Request{
+	Method: http.MethodPost,
+	Path:   "/api/v2/envelope/update",
+	Body: map[string]any{
+		"envelopeId": envelopeID,
+		"data":       map[string]any{titleKey: ndaTitle, "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
+	},
+}
+
 func TestUpdateWithoutFolderMovesTemplateToRoot(t *testing.T) {
 	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	if _, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
 		t.Fatal(err)
 	}
-	testkit.AssertReceived(t, api, testkit.Request{
-		Method: http.MethodPost,
-		Path:   "/api/v2/envelope/update",
-		Body: map[string]any{
-			"envelopeId": envelopeID,
-			"data":       map[string]any{titleKey: ndaTitle, "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
-		},
-	})
+	testkit.AssertReceived(t, api, titleOnlyUpdate)
 }
 
 func TestUpdateWithEmptyAuthListsClearsThem(t *testing.T) {
@@ -391,14 +429,15 @@ func TestUpdateWithEmptyAuthListsClearsThem(t *testing.T) {
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
-	testkit.AssertReceived(t, api, testkit.Request{
-		Method: http.MethodPost,
-		Path:   "/api/v2/envelope/update",
-		Body: map[string]any{
-			"envelopeId": envelopeID,
-			"data":       map[string]any{titleKey: ndaTitle, "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
-		},
-	})
+	testkit.AssertReceived(t, api, titleOnlyUpdate)
+}
+
+func TestUpdateDocumentOmitsTypeAndTemplateType(t *testing.T) {
+	api := &testkit.API{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	if _, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document})); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, titleOnlyUpdate)
 }
 
 func TestUpdateRejectedIsAnError(t *testing.T) {

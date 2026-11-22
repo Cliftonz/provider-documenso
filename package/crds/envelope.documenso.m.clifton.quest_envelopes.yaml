@@ -34,7 +34,7 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: An Envelope is a Documenso template envelope.
+        description: An Envelope is a Documenso template or document envelope.
         properties:
           apiVersion:
             description: |-
@@ -278,6 +278,15 @@ spec:
                     maxLength: 255
                     minLength: 1
                     type: string
+                  type:
+                    default: TEMPLATE
+                    enum:
+                    - DOCUMENT
+                    - TEMPLATE
+                    type: string
+                    x-kubernetes-validations:
+                    - message: type is immutable
+                      rule: self == oldSelf
                   visibility:
                     description: Visibility is late-initialized from the remote template
                       when omitted.
@@ -289,6 +298,9 @@ spec:
                 required:
                 - title
                 type: object
+                x-kubernetes-validations:
+                - message: templateType applies only to templates
+                  rule: self.type != 'DOCUMENT' || !has(self.templateType)
               managementPolicies:
                 default:
                 - '*'

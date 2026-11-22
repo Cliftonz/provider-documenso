@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## 1. Purpose and scope
 
-`provider-documenso` is a native Crossplane v2 provider that manages Documenso templates and their parts as Kubernetes managed resources. It follows the `provider-opencve` architecture: an HTTP client generated with oapi-codegen from the vendored Documenso v2 OpenAPI document, and hand-written CRD types and controllers.
+`provider-documenso` is a native Crossplane v2 provider that manages Documenso templates, documents and their parts as Kubernetes managed resources. It follows the `provider-opencve` architecture: an HTTP client generated with oapi-codegen from the vendored Documenso v2 OpenAPI document, and hand-written CRD types and controllers.
 
 | Item | Value |
 |---|---|
@@ -24,7 +24,7 @@ SPDX-License-Identifier: Apache-2.0
 
 First release, `v0.1.0`: the six kinds in section 4.2.
 
-Out of scope: the deprecated Document, Template and DirectLink APIs; envelopes of type DOCUMENT; distributing, sending and cancelling envelopes; cluster-scoped managed resources and Crossplane v1.
+Out of scope: the deprecated Document, Template and DirectLink APIs; creating documents from templates (`/envelope/use`); distributing, redistributing and cancelling envelopes; cluster-scoped managed resources and Crossplane v1.
 
 ## 2. Architecture
 
@@ -72,7 +72,7 @@ Provider configuration lives in `documenso.m.clifton.quest/v1beta1`: `ProviderCo
 Spec fields, in brief:
 
 - `Folder`: `name`, `parentId` (reference to a Folder), `type`, `visibility`, `pinned`.
-- `Envelope`: `title`, `externalId`, `visibility`, `globalAccessAuth`, `globalActionAuth`, `folderId` (reference to a Folder), `templateType`, and `meta` holding the scalar document meta and `emailSettings`. The type is always TEMPLATE.
+- `Envelope`: a template or a document; `title`, `type` (TEMPLATE or DOCUMENT, default TEMPLATE, immutable), `externalId`, `visibility`, `globalAccessAuth`, `globalActionAuth`, `folderId` (reference to a Folder), `templateType` (templates only), and `meta` holding the scalar document meta and `emailSettings`.
 - `EnvelopeRecipient`: `envelopeId`, `email`, `name`, `role`, `signingOrder`, `accessAuth`, `actionAuth`.
 - `EnvelopeAttachment`: `envelopeId`, `label`, `url`.
 - `EnvelopeItem`: `envelopeId`, `fileSecretRef` naming a Secret key whose bytes are the PDF and whose key is the filename, optional `title` and `order`.

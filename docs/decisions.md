@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 ## 2026-11-19
 
 1. Kinds are Folder, Envelope, EnvelopeRecipient, EnvelopeField, EnvelopeAttachment, EnvelopeItem. The deprecated Document, Template, and DirectLink resources are excluded.
-2. Envelope type is TEMPLATE only.
+2. Envelope type is TEMPLATE only. (Superseded by 30.)
 3. Distribute and cancel are out of scope.
 4. An Envelope is created with no files. EnvelopeItem references a Secret key holding PDF bytes and is create-only.
 5. The Envelope spec rejects inline recipients, fields, and attachments.
@@ -41,3 +41,13 @@ SPDX-License-Identifier: Apache-2.0
 25. Numeric fields are float64, with CRDs generated using allowDangerousTypes.
 26. CEL forbids fieldMeta on FREE_SIGNATURE and requires id and checked on RADIO and CHECKBOX values.
 27. Commits use `git commit -- <paths>`. A shared hook helper snapshots atProvider for the uptest hooks.
+
+## 2026-11-22
+
+28. Commit trailers already on main are left as they are.
+29. v0.1.0 is tagged from main with generated release notes; publishing uses the Upbound secrets.
+30. Envelope.type is optional, defaults to TEMPLATE and is immutable; templateType is rejected on documents.
+31. Documents are created blank, like templates; PDFs, recipients and fields come from the child kinds. /envelope/use is deferred.
+32. Distribute is one-shot, with no cancel or redistribute; the document e2e example distributes.
+33. EnvelopeField fieldMeta props are restricted per field type by CEL rules.
+34. EnvelopeField fieldMeta late-initialization is filtered by the allowed fieldMeta table.

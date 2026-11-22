@@ -10,10 +10,17 @@ import (
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 )
 
+// +kubebuilder:validation:XValidation:rule="self.type != 'DOCUMENT' || !has(self.templateType)",message="templateType applies only to templates"
 type EnvelopeParameters struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
 	Title string `json:"title"`
+
+	// +kubebuilder:validation:Enum=DOCUMENT;TEMPLATE
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="type is immutable"
+	// +kubebuilder:default=TEMPLATE
+	// +optional
+	Type string `json:"type,omitempty"`
 
 	// ExternalID is late-initialized from the remote template when omitted.
 	// +kubebuilder:validation:MaxLength=255
@@ -190,7 +197,7 @@ type EnvelopeStatus struct {
 
 // +kubebuilder:object:root=true
 
-// An Envelope is a Documenso template envelope.
+// An Envelope is a Documenso template or document envelope.
 // +kubebuilder:printcolumn:name="READY",type="string",JSONPath=".status.conditions[?(@.type=='Ready')].status"
 // +kubebuilder:printcolumn:name="SYNCED",type="string",JSONPath=".status.conditions[?(@.type=='Synced')].status"
 // +kubebuilder:printcolumn:name="EXTERNAL-NAME",type="string",JSONPath=".metadata.annotations.crossplane\\.io/external-name"
