@@ -393,3 +393,15 @@ func TestObserveLateInitializesOnlyMetaPropsTheTypeAllows(t *testing.T) {
 		t.Errorf("forProvider.fieldMeta = %s, want label Company and no fontFamily", testkit.Encode(t, m))
 	}
 }
+
+func TestObserveIgnoresRemoteMetaPropsTheTypeDisallows(t *testing.T) {
+	remote := strings.Replace(textJSON, `"fieldMeta":{"label":"Company",`, `"fieldMeta":{"label":"Company","fontFamily":"handwriting",`, 1)
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{remote}}
+	got, err := connectTo(t, api).Observe(t.Context(), newField("2", fullSpec()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.ResourceUpToDate {
+		t.Error("ResourceUpToDate = false, want true when only a disallowed remote prop differs")
+	}
+}

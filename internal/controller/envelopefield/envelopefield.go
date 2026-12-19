@@ -84,7 +84,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        kit.SameJSON(kit.MustConvert[placement](*fp), remote),
+		ResourceUpToDate:        kit.SameJSON(kit.MustConvert[placement](*fp), source),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
 }
