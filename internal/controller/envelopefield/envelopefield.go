@@ -77,13 +77,13 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	o := f.observation()
 	remote := kit.MustConvert[placement](o)
 	fp := &cr.Spec.ForProvider
-	source := remote
-	source.FieldMeta = onlyAllowedProps(fp.Type, remote.FieldMeta)
-	lateInitialized := kit.LateInitialize(fp, kit.MustConvert[v1alpha1.EnvelopeFieldParameters](source))
+	allowedRemote := remote
+	allowedRemote.FieldMeta = onlyAllowedProps(fp.Type, remote.FieldMeta)
+	lateInitialized := kit.LateInitialize(fp, kit.MustConvert[v1alpha1.EnvelopeFieldParameters](allowedRemote))
 	desired := kit.MustConvert[placement](*fp)
 	if cr.Status.AppliedGeneration == cr.GetGeneration() {
 		desiredProps := kit.MustConvert[map[string]any](desired.FieldMeta)
-		serverKeptProps := kit.MustConvert[map[string]any](source.FieldMeta)
+		serverKeptProps := kit.MustConvert[map[string]any](allowedRemote.FieldMeta)
 		for name := range serverKeptProps {
 			serverKeptProps[name] = desiredProps[name]
 		}
@@ -93,7 +93,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        kit.SameJSON(desired, source),
+		ResourceUpToDate:        kit.SameJSON(desired, allowedRemote),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
 }
@@ -108,10 +108,10 @@ func onlyAllowedProps(fieldType string, m *v1alpha1.FieldMeta) *v1alpha1.FieldMe
 	return kit.MustConvert[*v1alpha1.FieldMeta](props)
 }
 
-func keepOnly(m map[string]any, allowed []string) {
-	for name := range m {
+func keepOnly(props map[string]any, allowed []string) {
+	for name := range props {
 		if !slices.Contains(allowed, name) {
-			delete(m, name)
+			delete(props, name)
 		}
 	}
 }

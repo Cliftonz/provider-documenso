@@ -183,17 +183,17 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 			fp.RecipientIDRef = &xpv2.NamespacedReference{Name: "signer"}
 			fp.EnvelopeItemIDRef = &xpv2.NamespacedReference{Name: "nda"}
 		}), want: true},
-		"MetaUnsetAdoptsRemote":  {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.FieldMeta = nil }), want: true},
-		"PageDiffers":            {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.Page = 2 }), want: false},
-		"PositionXDiffers":       {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.PositionX = 20 }), want: false},
-		"PositionYDiffers":       {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.PositionY = 31.5 }), want: false},
-		"WidthDiffers":           {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.Width = 26 }), want: false},
-		"HeightDiffers":          {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.Height = 5 }), want: false},
-		"LabelDiffers":           {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.FieldMeta.Label = testkit.Ptr("Renamed") }), want: false},
-		"MetaPropMissingRemote":  {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.FieldMeta.CharacterLimit = testkit.Ptr(40.0) }), want: true},
-		"MetaMissingRemote":      {remote: withoutMeta + "}", spec: minimalSpec(), want: true},
-		"EnvelopeItemIDDiffers":  {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.EnvelopeItemID = "envelope_item_other" }), want: false},
-		"RecipientIsNotCompared": {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.RecipientID = "9" }), want: true},
+		"MetaUnsetAdoptsRemote":          {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.FieldMeta = nil }), want: true},
+		"PageDiffers":                    {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.Page = 2 }), want: false},
+		"PositionXDiffers":               {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.PositionX = 20 }), want: false},
+		"PositionYDiffers":               {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.PositionY = 31.5 }), want: false},
+		"WidthDiffers":                   {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.Width = 26 }), want: false},
+		"HeightDiffers":                  {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.Height = 5 }), want: false},
+		"LabelDiffers":                   {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.FieldMeta.Label = testkit.Ptr("Renamed") }), want: false},
+		"MetaPropMissingRemoteIsIgnored": {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.FieldMeta.CharacterLimit = testkit.Ptr(40.0) }), want: true},
+		"MetaMissingRemote":              {remote: withoutMeta + "}", spec: minimalSpec(), want: true},
+		"EnvelopeItemIDDiffers":          {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.EnvelopeItemID = "envelope_item_other" }), want: false},
+		"RecipientIsNotCompared":         {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.RecipientID = "9" }), want: true},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -479,5 +479,21 @@ func TestUpdateRecordsTheAppliedGeneration(t *testing.T) {
 	}
 	if cr.Status.AppliedGeneration != 3 {
 		t.Errorf("appliedGeneration = %d, want 3", cr.Status.AppliedGeneration)
+	}
+}
+
+func TestObserveLateInitializesRadioValueKeys(t *testing.T) {
+	remote := `{"envelopeId":"envelope_abmxaesukiwyfeoh","envelopeItemId":"envelope_item_wvkcitrihaccstom","type":"RADIO","id":2,"secondaryId":"cmwqsshuz0006t12s0y1v190m","recipientId":1,"page":1,"positionX":"12.345","positionY":"30","width":"25","height":"4","customText":"","inserted":false,"fieldMeta":{"type":"radio","values":[{"id":1,"checked":true,"value":"Yes","label":"Yes please"}]}}`
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{remote}}
+	fp := minimalSpec()
+	fp.Type = "RADIO"
+	fp.FieldMeta = nil
+	cr := newField("2", fp)
+	if _, err := connectTo(t, api).Observe(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	want := &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: testkit.Ptr(1), Checked: testkit.Ptr(true), Value: "Yes"}}}
+	if !reflect.DeepEqual(cr.Spec.ForProvider.FieldMeta, want) {
+		t.Errorf("forProvider.fieldMeta\n got: %s\nwant: %s", testkit.Encode(t, cr.Spec.ForProvider.FieldMeta), testkit.Encode(t, want))
 	}
 }
