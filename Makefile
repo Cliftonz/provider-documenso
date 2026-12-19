@@ -34,6 +34,7 @@ GO_SUBDIRS += cmd internal apis
 
 KIND_VERSION = v0.32.0
 CROSSPLANE_CLI_VERSION = v2.2.1
+UP_VERSION = v0.56.0
 -include build/makelib/k8s_tools.mk
 
 # ====================================================================================
