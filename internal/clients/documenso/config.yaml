@@ -33,6 +33,9 @@ output-options:
     - envelope-update
     - envelope-delete
     - envelope-distribute
+    - envelope-redistribute
+    - envelope-use
+    - envelope-cancel
     - folder-findFolders
     - folder-createFolder
     - folder-updateFolder

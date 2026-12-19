@@ -7416,6 +7416,33 @@ func (e EnvelopeRecipientGet200JSONResponseBodySigningStatus) Valid() bool {
 	}
 }
 
+// Defines values for EnvelopeRedistribute200JSONResponseBodyRecipientsRole.
+const (
+	EnvelopeRedistribute200JSONResponseBodyRecipientsRoleAPPROVER  EnvelopeRedistribute200JSONResponseBodyRecipientsRole = "APPROVER"
+	EnvelopeRedistribute200JSONResponseBodyRecipientsRoleASSISTANT EnvelopeRedistribute200JSONResponseBodyRecipientsRole = "ASSISTANT"
+	EnvelopeRedistribute200JSONResponseBodyRecipientsRoleCC        EnvelopeRedistribute200JSONResponseBodyRecipientsRole = "CC"
+	EnvelopeRedistribute200JSONResponseBodyRecipientsRoleSIGNER    EnvelopeRedistribute200JSONResponseBodyRecipientsRole = "SIGNER"
+	EnvelopeRedistribute200JSONResponseBodyRecipientsRoleVIEWER    EnvelopeRedistribute200JSONResponseBodyRecipientsRole = "VIEWER"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeRedistribute200JSONResponseBodyRecipientsRole enum.
+func (e EnvelopeRedistribute200JSONResponseBodyRecipientsRole) Valid() bool {
+	switch e {
+	case EnvelopeRedistribute200JSONResponseBodyRecipientsRoleAPPROVER:
+		return true
+	case EnvelopeRedistribute200JSONResponseBodyRecipientsRoleASSISTANT:
+		return true
+	case EnvelopeRedistribute200JSONResponseBodyRecipientsRoleCC:
+		return true
+	case EnvelopeRedistribute200JSONResponseBodyRecipientsRoleSIGNER:
+		return true
+	case EnvelopeRedistribute200JSONResponseBodyRecipientsRoleVIEWER:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvelopeUpdateJSONBodyDataGlobalAccessAuth.
 const (
 	EnvelopeUpdateJSONBodyDataGlobalAccessAuthACCOUNT       EnvelopeUpdateJSONBodyDataGlobalAccessAuth = "ACCOUNT"
@@ -7923,6 +7950,342 @@ func (e EnvelopeUpdate200JSONResponseBodyVisibility) Valid() bool {
 	case EnvelopeUpdate200JSONResponseBodyVisibilityEVERYONE:
 		return true
 	case EnvelopeUpdate200JSONResponseBodyVisibilityMANAGERANDABOVE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadAttachmentsType.
+const (
+	EnvelopeUseMultipartBodyPayloadAttachmentsTypeLink EnvelopeUseMultipartBodyPayloadAttachmentsType = "link"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadAttachmentsType enum.
+func (e EnvelopeUseMultipartBodyPayloadAttachmentsType) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadAttachmentsTypeLink:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadOverrideDateFormat.
+const (
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyy              EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "dd-MM-yyyy"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyy1             EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "dd.MM.yyyy"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyyHHMm          EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "dd-MM-yyyy HH:mm"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyyHHMm1         EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "dd.MM.yyyy HH:mm"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyyHhMmA         EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "dd-MM-yyyy hh:mm a"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMyyyy              EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "dd/MM/yyyy"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMyyyyHHMm          EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "dd/MM/yyyy HH:mm"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMyyyyHhMmA         EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "dd/MM/yyyy hh:mm a"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatEEEEMMMMDdYyyy        EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "EEEE, MMMM dd, yyyy"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatEEEEMMMMDdYyyyHHMm    EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "EEEE, MMMM dd, yyyy HH:mm"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatEEEEMMMMDdYyyyHhMmA   EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "EEEE, MMMM dd, yyyy hh:mm a"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMMMDdYyyy            EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "MMMM dd, yyyy"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMMMDdYyyyHHMm        EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "MMMM dd, yyyy HH:mm"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMMMDdYyyyHhMmA       EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "MMMM dd, yyyy hh:mm a"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMddyyyy              EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "MM/dd/yyyy"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMddyyyyHHMm          EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "MM/dd/yyyy HH:mm"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMddyyyyHhMmA         EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "MM/dd/yyyy hh:mm a"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyMMDd                EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "yy-MM-dd"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyMMDdHHMm            EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "yy-MM-dd HH:mm"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyMMDdHhMmA           EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "yy-MM-dd hh:mm a"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDd              EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "yyyy-MM-dd"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDdHHMm          EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "yyyy-MM-dd HH:mm"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDdHHMmSs        EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "yyyy-MM-dd HH:mm:ss"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDdHhMmA         EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "yyyy-MM-dd hh:mm a"
+	EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDdTHHMmSsSSSXXX EnvelopeUseMultipartBodyPayloadOverrideDateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadOverrideDateFormat enum.
+func (e EnvelopeUseMultipartBodyPayloadOverrideDateFormat) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyy:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyy1:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyyHHMm:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyyHHMm1:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMYyyyHhMmA:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMyyyy:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMyyyyHHMm:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatDdMMyyyyHhMmA:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatEEEEMMMMDdYyyy:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatEEEEMMMMDdYyyyHHMm:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatEEEEMMMMDdYyyyHhMmA:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMMMDdYyyy:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMMMDdYyyyHHMm:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMMMDdYyyyHhMmA:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMddyyyy:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMddyyyyHHMm:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatMMddyyyyHhMmA:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyMMDd:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyMMDdHHMm:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyMMDdHhMmA:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDd:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDdHHMm:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDdHHMmSs:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDdHhMmA:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDateFormatYyyyMMDdTHHMmSsSSSXXX:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadOverrideDistributionMethod.
+const (
+	EnvelopeUseMultipartBodyPayloadOverrideDistributionMethodEMAIL EnvelopeUseMultipartBodyPayloadOverrideDistributionMethod = "EMAIL"
+	EnvelopeUseMultipartBodyPayloadOverrideDistributionMethodNONE  EnvelopeUseMultipartBodyPayloadOverrideDistributionMethod = "NONE"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadOverrideDistributionMethod enum.
+func (e EnvelopeUseMultipartBodyPayloadOverrideDistributionMethod) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadOverrideDistributionMethodEMAIL:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideDistributionMethodNONE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit.
+const (
+	EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0UnitDay   EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit = "day"
+	EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0UnitMonth EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit = "month"
+	EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0UnitWeek  EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit = "week"
+	EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0UnitYear  EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit = "year"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit enum.
+func (e EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0UnitDay:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0UnitMonth:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0UnitWeek:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0UnitYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1Disabled.
+const (
+	EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1DisabledTrue EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1Disabled = true
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1Disabled enum.
+func (e EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1Disabled) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1DisabledTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadOverrideLanguage.
+const (
+	EnvelopeUseMultipartBodyPayloadOverrideLanguageDe   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "de"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguageEn   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "en"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguageEs   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "es"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguageFr   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "fr"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguageIt   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "it"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguageJa   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "ja"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguageKo   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "ko"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguageNl   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "nl"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguagePl   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "pl"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguagePtBR EnvelopeUseMultipartBodyPayloadOverrideLanguage = "pt-BR"
+	EnvelopeUseMultipartBodyPayloadOverrideLanguageZh   EnvelopeUseMultipartBodyPayloadOverrideLanguage = "zh"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadOverrideLanguage enum.
+func (e EnvelopeUseMultipartBodyPayloadOverrideLanguage) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguageDe:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguageEn:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguageEs:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguageFr:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguageIt:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguageJa:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguageKo:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguageNl:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguagePl:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguagePtBR:
+		return true
+	case EnvelopeUseMultipartBodyPayloadOverrideLanguageZh:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadPrefillFields0Type.
+const (
+	EnvelopeUseMultipartBodyPayloadPrefillFields0TypeText EnvelopeUseMultipartBodyPayloadPrefillFields0Type = "text"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadPrefillFields0Type enum.
+func (e EnvelopeUseMultipartBodyPayloadPrefillFields0Type) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadPrefillFields0TypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadPrefillFields1Type.
+const (
+	EnvelopeUseMultipartBodyPayloadPrefillFields1TypeNumber EnvelopeUseMultipartBodyPayloadPrefillFields1Type = "number"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadPrefillFields1Type enum.
+func (e EnvelopeUseMultipartBodyPayloadPrefillFields1Type) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadPrefillFields1TypeNumber:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadPrefillFields2Type.
+const (
+	EnvelopeUseMultipartBodyPayloadPrefillFields2TypeRadio EnvelopeUseMultipartBodyPayloadPrefillFields2Type = "radio"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadPrefillFields2Type enum.
+func (e EnvelopeUseMultipartBodyPayloadPrefillFields2Type) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadPrefillFields2TypeRadio:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadPrefillFields3Type.
+const (
+	EnvelopeUseMultipartBodyPayloadPrefillFields3TypeCheckbox EnvelopeUseMultipartBodyPayloadPrefillFields3Type = "checkbox"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadPrefillFields3Type enum.
+func (e EnvelopeUseMultipartBodyPayloadPrefillFields3Type) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadPrefillFields3TypeCheckbox:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadPrefillFields4Type.
+const (
+	EnvelopeUseMultipartBodyPayloadPrefillFields4TypeDropdown EnvelopeUseMultipartBodyPayloadPrefillFields4Type = "dropdown"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadPrefillFields4Type enum.
+func (e EnvelopeUseMultipartBodyPayloadPrefillFields4Type) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadPrefillFields4TypeDropdown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadPrefillFields5Type.
+const (
+	EnvelopeUseMultipartBodyPayloadPrefillFields5TypeDate EnvelopeUseMultipartBodyPayloadPrefillFields5Type = "date"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadPrefillFields5Type enum.
+func (e EnvelopeUseMultipartBodyPayloadPrefillFields5Type) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadPrefillFields5TypeDate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUseMultipartBodyPayloadRecipientsEmail0.
+const (
+	EnvelopeUseMultipartBodyPayloadRecipientsEmail0Empty EnvelopeUseMultipartBodyPayloadRecipientsEmail0 = ""
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUseMultipartBodyPayloadRecipientsEmail0 enum.
+func (e EnvelopeUseMultipartBodyPayloadRecipientsEmail0) Valid() bool {
+	switch e {
+	case EnvelopeUseMultipartBodyPayloadRecipientsEmail0Empty:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvelopeUse200JSONResponseBodyRecipientsRole.
+const (
+	EnvelopeUse200JSONResponseBodyRecipientsRoleAPPROVER  EnvelopeUse200JSONResponseBodyRecipientsRole = "APPROVER"
+	EnvelopeUse200JSONResponseBodyRecipientsRoleASSISTANT EnvelopeUse200JSONResponseBodyRecipientsRole = "ASSISTANT"
+	EnvelopeUse200JSONResponseBodyRecipientsRoleCC        EnvelopeUse200JSONResponseBodyRecipientsRole = "CC"
+	EnvelopeUse200JSONResponseBodyRecipientsRoleSIGNER    EnvelopeUse200JSONResponseBodyRecipientsRole = "SIGNER"
+	EnvelopeUse200JSONResponseBodyRecipientsRoleVIEWER    EnvelopeUse200JSONResponseBodyRecipientsRole = "VIEWER"
+)
+
+// Valid indicates whether the value is a known member of the EnvelopeUse200JSONResponseBodyRecipientsRole enum.
+func (e EnvelopeUse200JSONResponseBodyRecipientsRole) Valid() bool {
+	switch e {
+	case EnvelopeUse200JSONResponseBodyRecipientsRoleAPPROVER:
+		return true
+	case EnvelopeUse200JSONResponseBodyRecipientsRoleASSISTANT:
+		return true
+	case EnvelopeUse200JSONResponseBodyRecipientsRoleCC:
+		return true
+	case EnvelopeUse200JSONResponseBodyRecipientsRoleSIGNER:
+		return true
+	case EnvelopeUse200JSONResponseBodyRecipientsRoleVIEWER:
 		return true
 	default:
 		return false
@@ -9429,6 +9792,12 @@ type EnvelopeAttachmentUpdateJSONBody struct {
 		Label string `json:"label"`
 	} `json:"data"`
 	Id string `json:"id"`
+}
+
+// EnvelopeCancelJSONBody defines parameters for EnvelopeCancel.
+type EnvelopeCancelJSONBody struct {
+	EnvelopeId string  `json:"envelopeId"`
+	Reason     *string `json:"reason,omitempty"`
 }
 
 // EnvelopeCreateMultipartBody defines parameters for EnvelopeCreate.
@@ -12117,6 +12486,15 @@ type EnvelopeRecipientGet200JSONResponseBodySendStatus string
 // EnvelopeRecipientGet200JSONResponseBodySigningStatus defines parameters for EnvelopeRecipientGet.
 type EnvelopeRecipientGet200JSONResponseBodySigningStatus string
 
+// EnvelopeRedistributeJSONBody defines parameters for EnvelopeRedistribute.
+type EnvelopeRedistributeJSONBody struct {
+	EnvelopeId string    `json:"envelopeId"`
+	Recipients []float32 `json:"recipients"`
+}
+
+// EnvelopeRedistribute200JSONResponseBodyRecipientsRole defines parameters for EnvelopeRedistribute.
+type EnvelopeRedistribute200JSONResponseBodyRecipientsRole string
+
 // EnvelopeUpdateJSONBody defines parameters for EnvelopeUpdate.
 type EnvelopeUpdateJSONBody struct {
 	Data *struct {
@@ -12287,6 +12665,201 @@ type EnvelopeUpdate200JSONResponseBodyType string
 
 // EnvelopeUpdate200JSONResponseBodyVisibility defines parameters for EnvelopeUpdate.
 type EnvelopeUpdate200JSONResponseBodyVisibility string
+
+// EnvelopeUseMultipartBody defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBody struct {
+	Files   *[]interface{} `json:"files,omitempty"`
+	Payload struct {
+		Attachments *[]struct {
+			Data  string                                          `json:"data"`
+			Label string                                          `json:"label"`
+			Type  *EnvelopeUseMultipartBodyPayloadAttachmentsType `json:"type,omitempty"`
+		} `json:"attachments,omitempty"`
+		CustomDocumentData *[]struct {
+			EnvelopeItemId string                                                         `json:"envelopeItemId"`
+			Identifier     EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier `json:"identifier"`
+		} `json:"customDocumentData,omitempty"`
+		DistributeDocument *bool                                                                        `json:"distributeDocument,omitempty"`
+		EnvelopeId         string                                                                       `json:"envelopeId"`
+		ExternalId         *string                                                                      `json:"externalId,omitempty"`
+		FolderId           *string                                                                      `json:"folderId,omitempty"`
+		FormValues         *map[string]EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties `json:"formValues,omitempty"`
+		IncludeContents    *bool                                                                        `json:"includeContents,omitempty"`
+		Override           *struct {
+			AllowDictateNextSigner *bool                                                      `json:"allowDictateNextSigner,omitempty"`
+			DateFormat             *EnvelopeUseMultipartBodyPayloadOverrideDateFormat         `json:"dateFormat,omitempty"`
+			DistributionMethod     *EnvelopeUseMultipartBodyPayloadOverrideDistributionMethod `json:"distributionMethod,omitempty"`
+			DrawSignatureEnabled   *bool                                                      `json:"drawSignatureEnabled,omitempty"`
+			EmailSettings          *struct {
+				DocumentCompleted       *bool `json:"documentCompleted,omitempty"`
+				DocumentDeleted         *bool `json:"documentDeleted,omitempty"`
+				DocumentPending         *bool `json:"documentPending,omitempty"`
+				OwnerDocumentCompleted  *bool `json:"ownerDocumentCompleted,omitempty"`
+				OwnerDocumentCreated    *bool `json:"ownerDocumentCreated,omitempty"`
+				OwnerRecipientExpired   *bool `json:"ownerRecipientExpired,omitempty"`
+				RecipientRemoved        *bool `json:"recipientRemoved,omitempty"`
+				RecipientSigned         *bool `json:"recipientSigned,omitempty"`
+				RecipientSigningRequest *bool `json:"recipientSigningRequest,omitempty"`
+			} `json:"emailSettings,omitempty"`
+			EnvelopeExpirationPeriod nullable.Nullable[EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod] `json:"envelopeExpirationPeriod,omitempty"`
+			Language                 *EnvelopeUseMultipartBodyPayloadOverrideLanguage                                      `json:"language,omitempty"`
+			Message                  *string                                                                               `json:"message,omitempty"`
+			RedirectUrl              *string                                                                               `json:"redirectUrl,omitempty"`
+			Subject                  *string                                                                               `json:"subject,omitempty"`
+			Timezone                 *string                                                                               `json:"timezone,omitempty"`
+			Title                    *string                                                                               `json:"title,omitempty"`
+			TypedSignatureEnabled    *bool                                                                                 `json:"typedSignatureEnabled,omitempty"`
+			UploadSignatureEnabled   *bool                                                                                 `json:"uploadSignatureEnabled,omitempty"`
+		} `json:"override,omitempty"`
+		PrefillFields *[]EnvelopeUseMultipartBody_Payload_PrefillFields_Item `json:"prefillFields,omitempty"`
+		Recipients    *[]struct {
+			Email        EnvelopeUseMultipartBody_Payload_Recipients_Email `json:"email"`
+			Id           float32                                           `json:"id"`
+			Name         *string                                           `json:"name,omitempty"`
+			SigningOrder *int                                              `json:"signingOrder,omitempty"`
+		} `json:"recipients,omitempty"`
+	} `json:"payload"`
+}
+
+// EnvelopeUseMultipartBodyPayloadAttachmentsType defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadAttachmentsType string
+
+// EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0 = string
+
+// EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1 = float32
+
+// EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier struct {
+	union json.RawMessage
+}
+
+// EnvelopeUseMultipartBodyPayloadFormValues0 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadFormValues0 = string
+
+// EnvelopeUseMultipartBodyPayloadFormValues1 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadFormValues1 = bool
+
+// EnvelopeUseMultipartBodyPayloadFormValues2 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadFormValues2 = float32
+
+// EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties struct {
+	union json.RawMessage
+}
+
+// EnvelopeUseMultipartBodyPayloadOverrideDateFormat defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadOverrideDateFormat string
+
+// EnvelopeUseMultipartBodyPayloadOverrideDistributionMethod defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadOverrideDistributionMethod string
+
+// EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0 struct {
+	Amount int                                                                  `json:"amount"`
+	Unit   EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit `json:"unit"`
+}
+
+// EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0Unit string
+
+// EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1 struct {
+	Disabled EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1Disabled `json:"disabled"`
+}
+
+// EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1Disabled defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1Disabled bool
+
+// EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod struct {
+	union json.RawMessage
+}
+
+// EnvelopeUseMultipartBodyPayloadOverrideLanguage defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadOverrideLanguage string
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields0 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields0 struct {
+	Label       *string                                           `json:"label,omitempty"`
+	Placeholder *string                                           `json:"placeholder,omitempty"`
+	Type        EnvelopeUseMultipartBodyPayloadPrefillFields0Type `json:"type"`
+	Value       *string                                           `json:"value,omitempty"`
+}
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields0Type defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields0Type string
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields1 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields1 struct {
+	Label       *string                                           `json:"label,omitempty"`
+	Placeholder *string                                           `json:"placeholder,omitempty"`
+	Type        EnvelopeUseMultipartBodyPayloadPrefillFields1Type `json:"type"`
+	Value       *string                                           `json:"value,omitempty"`
+}
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields1Type defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields1Type string
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields2 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields2 struct {
+	Label *string                                           `json:"label,omitempty"`
+	Type  EnvelopeUseMultipartBodyPayloadPrefillFields2Type `json:"type"`
+	Value *string                                           `json:"value,omitempty"`
+}
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields2Type defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields2Type string
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields3 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields3 struct {
+	Label *string                                           `json:"label,omitempty"`
+	Type  EnvelopeUseMultipartBodyPayloadPrefillFields3Type `json:"type"`
+	Value *[]string                                         `json:"value,omitempty"`
+}
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields3Type defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields3Type string
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields4 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields4 struct {
+	Label *string                                           `json:"label,omitempty"`
+	Type  EnvelopeUseMultipartBodyPayloadPrefillFields4Type `json:"type"`
+	Value *string                                           `json:"value,omitempty"`
+}
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields4Type defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields4Type string
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields5 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields5 struct {
+	Type  EnvelopeUseMultipartBodyPayloadPrefillFields5Type `json:"type"`
+	Value *string                                           `json:"value,omitempty"`
+}
+
+// EnvelopeUseMultipartBodyPayloadPrefillFields5Type defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadPrefillFields5Type string
+
+// EnvelopeUseMultipartBody_Payload_PrefillFields_Item defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBody_Payload_PrefillFields_Item struct {
+	Id    float32 `json:"id"`
+	union json.RawMessage
+}
+
+// EnvelopeUseMultipartBodyPayloadRecipientsEmail0 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadRecipientsEmail0 string
+
+// EnvelopeUseMultipartBodyPayloadRecipientsEmail1 defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBodyPayloadRecipientsEmail1 = string
+
+// EnvelopeUseMultipartBody_Payload_Recipients_Email defines parameters for EnvelopeUse.
+type EnvelopeUseMultipartBody_Payload_Recipients_Email struct {
+	union json.RawMessage
+}
+
+// EnvelopeUse200JSONResponseBodyRecipientsRole defines parameters for EnvelopeUse.
+type EnvelopeUse200JSONResponseBodyRecipientsRole string
 
 // EnvelopeGet200JSONResponseBodyAuthOptionsGlobalAccessAuth defines parameters for EnvelopeGet.
 type EnvelopeGet200JSONResponseBodyAuthOptionsGlobalAccessAuth string
@@ -12800,6 +13373,9 @@ type EnvelopeAttachmentDeleteJSONRequestBody EnvelopeAttachmentDeleteJSONBody
 // EnvelopeAttachmentUpdateJSONRequestBody defines body for EnvelopeAttachmentUpdate for application/json ContentType.
 type EnvelopeAttachmentUpdateJSONRequestBody EnvelopeAttachmentUpdateJSONBody
 
+// EnvelopeCancelJSONRequestBody defines body for EnvelopeCancel for application/json ContentType.
+type EnvelopeCancelJSONRequestBody EnvelopeCancelJSONBody
+
 // EnvelopeCreateMultipartRequestBody defines body for EnvelopeCreate for multipart/form-data ContentType.
 type EnvelopeCreateMultipartRequestBody EnvelopeCreateMultipartBody
 
@@ -12836,8 +13412,14 @@ type EnvelopeRecipientDeleteJSONRequestBody EnvelopeRecipientDeleteJSONBody
 // EnvelopeRecipientUpdateManyJSONRequestBody defines body for EnvelopeRecipientUpdateMany for application/json ContentType.
 type EnvelopeRecipientUpdateManyJSONRequestBody EnvelopeRecipientUpdateManyJSONBody
 
+// EnvelopeRedistributeJSONRequestBody defines body for EnvelopeRedistribute for application/json ContentType.
+type EnvelopeRedistributeJSONRequestBody EnvelopeRedistributeJSONBody
+
 // EnvelopeUpdateJSONRequestBody defines body for EnvelopeUpdate for application/json ContentType.
 type EnvelopeUpdateJSONRequestBody EnvelopeUpdateJSONBody
+
+// EnvelopeUseMultipartRequestBody defines body for EnvelopeUse for multipart/form-data ContentType.
+type EnvelopeUseMultipartRequestBody EnvelopeUseMultipartBody
 
 // FolderCreateFolderJSONRequestBody defines body for FolderCreateFolder for application/json ContentType.
 type FolderCreateFolderJSONRequestBody FolderCreateFolderJSONBody
@@ -16476,6 +17058,479 @@ func (t *EnvelopeUpdate200JSONResponseBody_FormValues_AdditionalProperties) Unma
 	return err
 }
 
+// AsEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0 returns the union data inside the EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier as a EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0
+func (t EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier) AsEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0() (EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0, error) {
+	var body EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier as the provided EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0
+func (t *EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier) FromEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0(v EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier, using the provided EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0
+func (t *EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier) MergeEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0(v EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1 returns the union data inside the EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier as a EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1
+func (t EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier) AsEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1() (EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1, error) {
+	var body EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier as the provided EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1
+func (t *EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier) FromEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1(v EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier, using the provided EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1
+func (t *EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier) MergeEnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1(v EnvelopeUseMultipartBodyPayloadCustomDocumentDataIdentifier1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *EnvelopeUseMultipartBody_Payload_CustomDocumentData_Identifier) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadFormValues0 returns the union data inside the EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties as a EnvelopeUseMultipartBodyPayloadFormValues0
+func (t EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) AsEnvelopeUseMultipartBodyPayloadFormValues0() (EnvelopeUseMultipartBodyPayloadFormValues0, error) {
+	var body EnvelopeUseMultipartBodyPayloadFormValues0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadFormValues0 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties as the provided EnvelopeUseMultipartBodyPayloadFormValues0
+func (t *EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) FromEnvelopeUseMultipartBodyPayloadFormValues0(v EnvelopeUseMultipartBodyPayloadFormValues0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadFormValues0 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties, using the provided EnvelopeUseMultipartBodyPayloadFormValues0
+func (t *EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) MergeEnvelopeUseMultipartBodyPayloadFormValues0(v EnvelopeUseMultipartBodyPayloadFormValues0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadFormValues1 returns the union data inside the EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties as a EnvelopeUseMultipartBodyPayloadFormValues1
+func (t EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) AsEnvelopeUseMultipartBodyPayloadFormValues1() (EnvelopeUseMultipartBodyPayloadFormValues1, error) {
+	var body EnvelopeUseMultipartBodyPayloadFormValues1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadFormValues1 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties as the provided EnvelopeUseMultipartBodyPayloadFormValues1
+func (t *EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) FromEnvelopeUseMultipartBodyPayloadFormValues1(v EnvelopeUseMultipartBodyPayloadFormValues1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadFormValues1 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties, using the provided EnvelopeUseMultipartBodyPayloadFormValues1
+func (t *EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) MergeEnvelopeUseMultipartBodyPayloadFormValues1(v EnvelopeUseMultipartBodyPayloadFormValues1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadFormValues2 returns the union data inside the EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties as a EnvelopeUseMultipartBodyPayloadFormValues2
+func (t EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) AsEnvelopeUseMultipartBodyPayloadFormValues2() (EnvelopeUseMultipartBodyPayloadFormValues2, error) {
+	var body EnvelopeUseMultipartBodyPayloadFormValues2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadFormValues2 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties as the provided EnvelopeUseMultipartBodyPayloadFormValues2
+func (t *EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) FromEnvelopeUseMultipartBodyPayloadFormValues2(v EnvelopeUseMultipartBodyPayloadFormValues2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadFormValues2 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties, using the provided EnvelopeUseMultipartBodyPayloadFormValues2
+func (t *EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) MergeEnvelopeUseMultipartBodyPayloadFormValues2(v EnvelopeUseMultipartBodyPayloadFormValues2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *EnvelopeUseMultipartBody_Payload_FormValues_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0 returns the union data inside the EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod as a EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0
+func (t EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod) AsEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0() (EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0, error) {
+	var body EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod as the provided EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0
+func (t *EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod) FromEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0(v EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod, using the provided EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0
+func (t *EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod) MergeEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0(v EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1 returns the union data inside the EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod as a EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1
+func (t EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod) AsEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1() (EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1, error) {
+	var body EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod as the provided EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1
+func (t *EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod) FromEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1(v EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod, using the provided EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1
+func (t *EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod) MergeEnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1(v EnvelopeUseMultipartBodyPayloadOverrideEnvelopeExpirationPeriod1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *EnvelopeUseMultipartBody_Payload_Override_EnvelopeExpirationPeriod) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadPrefillFields0 returns the union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as a EnvelopeUseMultipartBodyPayloadPrefillFields0
+func (t EnvelopeUseMultipartBody_Payload_PrefillFields_Item) AsEnvelopeUseMultipartBodyPayloadPrefillFields0() (EnvelopeUseMultipartBodyPayloadPrefillFields0, error) {
+	var body EnvelopeUseMultipartBodyPayloadPrefillFields0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadPrefillFields0 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as the provided EnvelopeUseMultipartBodyPayloadPrefillFields0
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) FromEnvelopeUseMultipartBodyPayloadPrefillFields0(v EnvelopeUseMultipartBodyPayloadPrefillFields0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadPrefillFields0 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item, using the provided EnvelopeUseMultipartBodyPayloadPrefillFields0
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) MergeEnvelopeUseMultipartBodyPayloadPrefillFields0(v EnvelopeUseMultipartBodyPayloadPrefillFields0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadPrefillFields1 returns the union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as a EnvelopeUseMultipartBodyPayloadPrefillFields1
+func (t EnvelopeUseMultipartBody_Payload_PrefillFields_Item) AsEnvelopeUseMultipartBodyPayloadPrefillFields1() (EnvelopeUseMultipartBodyPayloadPrefillFields1, error) {
+	var body EnvelopeUseMultipartBodyPayloadPrefillFields1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadPrefillFields1 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as the provided EnvelopeUseMultipartBodyPayloadPrefillFields1
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) FromEnvelopeUseMultipartBodyPayloadPrefillFields1(v EnvelopeUseMultipartBodyPayloadPrefillFields1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadPrefillFields1 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item, using the provided EnvelopeUseMultipartBodyPayloadPrefillFields1
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) MergeEnvelopeUseMultipartBodyPayloadPrefillFields1(v EnvelopeUseMultipartBodyPayloadPrefillFields1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadPrefillFields2 returns the union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as a EnvelopeUseMultipartBodyPayloadPrefillFields2
+func (t EnvelopeUseMultipartBody_Payload_PrefillFields_Item) AsEnvelopeUseMultipartBodyPayloadPrefillFields2() (EnvelopeUseMultipartBodyPayloadPrefillFields2, error) {
+	var body EnvelopeUseMultipartBodyPayloadPrefillFields2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadPrefillFields2 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as the provided EnvelopeUseMultipartBodyPayloadPrefillFields2
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) FromEnvelopeUseMultipartBodyPayloadPrefillFields2(v EnvelopeUseMultipartBodyPayloadPrefillFields2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadPrefillFields2 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item, using the provided EnvelopeUseMultipartBodyPayloadPrefillFields2
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) MergeEnvelopeUseMultipartBodyPayloadPrefillFields2(v EnvelopeUseMultipartBodyPayloadPrefillFields2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadPrefillFields3 returns the union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as a EnvelopeUseMultipartBodyPayloadPrefillFields3
+func (t EnvelopeUseMultipartBody_Payload_PrefillFields_Item) AsEnvelopeUseMultipartBodyPayloadPrefillFields3() (EnvelopeUseMultipartBodyPayloadPrefillFields3, error) {
+	var body EnvelopeUseMultipartBodyPayloadPrefillFields3
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadPrefillFields3 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as the provided EnvelopeUseMultipartBodyPayloadPrefillFields3
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) FromEnvelopeUseMultipartBodyPayloadPrefillFields3(v EnvelopeUseMultipartBodyPayloadPrefillFields3) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadPrefillFields3 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item, using the provided EnvelopeUseMultipartBodyPayloadPrefillFields3
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) MergeEnvelopeUseMultipartBodyPayloadPrefillFields3(v EnvelopeUseMultipartBodyPayloadPrefillFields3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadPrefillFields4 returns the union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as a EnvelopeUseMultipartBodyPayloadPrefillFields4
+func (t EnvelopeUseMultipartBody_Payload_PrefillFields_Item) AsEnvelopeUseMultipartBodyPayloadPrefillFields4() (EnvelopeUseMultipartBodyPayloadPrefillFields4, error) {
+	var body EnvelopeUseMultipartBodyPayloadPrefillFields4
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadPrefillFields4 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as the provided EnvelopeUseMultipartBodyPayloadPrefillFields4
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) FromEnvelopeUseMultipartBodyPayloadPrefillFields4(v EnvelopeUseMultipartBodyPayloadPrefillFields4) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadPrefillFields4 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item, using the provided EnvelopeUseMultipartBodyPayloadPrefillFields4
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) MergeEnvelopeUseMultipartBodyPayloadPrefillFields4(v EnvelopeUseMultipartBodyPayloadPrefillFields4) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadPrefillFields5 returns the union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as a EnvelopeUseMultipartBodyPayloadPrefillFields5
+func (t EnvelopeUseMultipartBody_Payload_PrefillFields_Item) AsEnvelopeUseMultipartBodyPayloadPrefillFields5() (EnvelopeUseMultipartBodyPayloadPrefillFields5, error) {
+	var body EnvelopeUseMultipartBodyPayloadPrefillFields5
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadPrefillFields5 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item as the provided EnvelopeUseMultipartBodyPayloadPrefillFields5
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) FromEnvelopeUseMultipartBodyPayloadPrefillFields5(v EnvelopeUseMultipartBodyPayloadPrefillFields5) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadPrefillFields5 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_PrefillFields_Item, using the provided EnvelopeUseMultipartBodyPayloadPrefillFields5
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) MergeEnvelopeUseMultipartBodyPayloadPrefillFields5(v EnvelopeUseMultipartBodyPayloadPrefillFields5) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t EnvelopeUseMultipartBody_Payload_PrefillFields_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = json.Unmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	object["id"], err = json.Marshal(t.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	b, err = json.Marshal(object)
+	return b, err
+}
+
+func (t *EnvelopeUseMultipartBody_Payload_PrefillFields_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["id"]; found {
+		err = json.Unmarshal(raw, &t.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+	}
+
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadRecipientsEmail0 returns the union data inside the EnvelopeUseMultipartBody_Payload_Recipients_Email as a EnvelopeUseMultipartBodyPayloadRecipientsEmail0
+func (t EnvelopeUseMultipartBody_Payload_Recipients_Email) AsEnvelopeUseMultipartBodyPayloadRecipientsEmail0() (EnvelopeUseMultipartBodyPayloadRecipientsEmail0, error) {
+	var body EnvelopeUseMultipartBodyPayloadRecipientsEmail0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadRecipientsEmail0 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_Recipients_Email as the provided EnvelopeUseMultipartBodyPayloadRecipientsEmail0
+func (t *EnvelopeUseMultipartBody_Payload_Recipients_Email) FromEnvelopeUseMultipartBodyPayloadRecipientsEmail0(v EnvelopeUseMultipartBodyPayloadRecipientsEmail0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadRecipientsEmail0 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_Recipients_Email, using the provided EnvelopeUseMultipartBodyPayloadRecipientsEmail0
+func (t *EnvelopeUseMultipartBody_Payload_Recipients_Email) MergeEnvelopeUseMultipartBodyPayloadRecipientsEmail0(v EnvelopeUseMultipartBodyPayloadRecipientsEmail0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnvelopeUseMultipartBodyPayloadRecipientsEmail1 returns the union data inside the EnvelopeUseMultipartBody_Payload_Recipients_Email as a EnvelopeUseMultipartBodyPayloadRecipientsEmail1
+func (t EnvelopeUseMultipartBody_Payload_Recipients_Email) AsEnvelopeUseMultipartBodyPayloadRecipientsEmail1() (EnvelopeUseMultipartBodyPayloadRecipientsEmail1, error) {
+	var body EnvelopeUseMultipartBodyPayloadRecipientsEmail1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnvelopeUseMultipartBodyPayloadRecipientsEmail1 overwrites any union data inside the EnvelopeUseMultipartBody_Payload_Recipients_Email as the provided EnvelopeUseMultipartBodyPayloadRecipientsEmail1
+func (t *EnvelopeUseMultipartBody_Payload_Recipients_Email) FromEnvelopeUseMultipartBodyPayloadRecipientsEmail1(v EnvelopeUseMultipartBodyPayloadRecipientsEmail1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnvelopeUseMultipartBodyPayloadRecipientsEmail1 performs a merge with any union data inside the EnvelopeUseMultipartBody_Payload_Recipients_Email, using the provided EnvelopeUseMultipartBodyPayloadRecipientsEmail1
+func (t *EnvelopeUseMultipartBody_Payload_Recipients_Email) MergeEnvelopeUseMultipartBodyPayloadRecipientsEmail1(v EnvelopeUseMultipartBodyPayloadRecipientsEmail1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t EnvelopeUseMultipartBody_Payload_Recipients_Email) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *EnvelopeUseMultipartBody_Payload_Recipients_Email) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsEnvelopeGet200JSONResponseBodyContentsContentMeta0 returns the union data inside the EnvelopeGet200JSONResponseBody_Contents_ContentMeta as a EnvelopeGet200JSONResponseBodyContentsContentMeta0
 func (t EnvelopeGet200JSONResponseBody_Contents_ContentMeta) AsEnvelopeGet200JSONResponseBodyContentsContentMeta0() (EnvelopeGet200JSONResponseBodyContentsContentMeta0, error) {
 	var body EnvelopeGet200JSONResponseBodyContentsContentMeta0
@@ -17178,6 +18233,24 @@ type ClientInterface interface {
 	// Corresponds with POST /envelope/attachment/update (the `EnvelopeAttachmentUpdate` operationId).
 	EnvelopeAttachmentUpdate(ctx context.Context, body EnvelopeAttachmentUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// EnvelopeCancelWithBody Cancel envelope
+	//
+	// Cancel a pending envelope.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /envelope/cancel (the `EnvelopeCancel` operationId).
+	EnvelopeCancelWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EnvelopeCancel Cancel envelope
+	//
+	// Cancel a pending envelope.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /envelope/cancel (the `EnvelopeCancel` operationId).
+	EnvelopeCancel(ctx context.Context, body EnvelopeCancelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// EnvelopeCreateWithBody Create envelope
 	//
 	// Create an envelope using form data.
@@ -17390,6 +18463,24 @@ type ClientInterface interface {
 	// Corresponds with GET /envelope/recipient/{recipientId} (the `EnvelopeRecipientGet` operationId).
 	EnvelopeRecipientGet(ctx context.Context, recipientId float32, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// EnvelopeRedistributeWithBody Redistribute envelope
+	//
+	// Redistribute the envelope to the provided recipients who have not actioned the envelope. Will use the distribution method set in the envelope. This also refreshes the signing-link expiration for the targeted unsigned recipients, renewing any expired links.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /envelope/redistribute (the `EnvelopeRedistribute` operationId).
+	EnvelopeRedistributeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EnvelopeRedistribute Redistribute envelope
+	//
+	// Redistribute the envelope to the provided recipients who have not actioned the envelope. Will use the distribution method set in the envelope. This also refreshes the signing-link expiration for the targeted unsigned recipients, renewing any expired links.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /envelope/redistribute (the `EnvelopeRedistribute` operationId).
+	EnvelopeRedistribute(ctx context.Context, body EnvelopeRedistributeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// EnvelopeUpdateWithBody Update envelope
 	//
 	// Update envelope properties and settings.
@@ -17407,6 +18498,15 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /envelope/update (the `EnvelopeUpdate` operationId).
 	EnvelopeUpdate(ctx context.Context, body EnvelopeUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EnvelopeUseWithBody Use envelope
+	//
+	// Create a document envelope from a template envelope. Upload custom files to replace the template PDFs and map them to specific envelope items using identifiers.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /envelope/use (the `EnvelopeUse` operationId).
+	EnvelopeUseWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// EnvelopeGet Get envelope
 	//
@@ -17615,6 +18715,44 @@ func (c *Client) EnvelopeAttachmentUpdateWithBody(ctx context.Context, contentTy
 // Corresponds with POST /envelope/attachment/update (the `EnvelopeAttachmentUpdate` operationId).
 func (c *Client) EnvelopeAttachmentUpdate(ctx context.Context, body EnvelopeAttachmentUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEnvelopeAttachmentUpdateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EnvelopeCancelWithBody Cancel envelope
+//
+// Cancel a pending envelope.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /envelope/cancel (the `EnvelopeCancel` operationId).
+func (c *Client) EnvelopeCancelWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvelopeCancelRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EnvelopeCancel Cancel envelope
+//
+// Cancel a pending envelope.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /envelope/cancel (the `EnvelopeCancel` operationId).
+func (c *Client) EnvelopeCancel(ctx context.Context, body EnvelopeCancelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvelopeCancelRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -18077,6 +19215,44 @@ func (c *Client) EnvelopeRecipientGet(ctx context.Context, recipientId float32, 
 	return c.Client.Do(req)
 }
 
+// EnvelopeRedistributeWithBody Redistribute envelope
+//
+// Redistribute the envelope to the provided recipients who have not actioned the envelope. Will use the distribution method set in the envelope. This also refreshes the signing-link expiration for the targeted unsigned recipients, renewing any expired links.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /envelope/redistribute (the `EnvelopeRedistribute` operationId).
+func (c *Client) EnvelopeRedistributeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvelopeRedistributeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EnvelopeRedistribute Redistribute envelope
+//
+// Redistribute the envelope to the provided recipients who have not actioned the envelope. Will use the distribution method set in the envelope. This also refreshes the signing-link expiration for the targeted unsigned recipients, renewing any expired links.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /envelope/redistribute (the `EnvelopeRedistribute` operationId).
+func (c *Client) EnvelopeRedistribute(ctx context.Context, body EnvelopeRedistributeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvelopeRedistributeRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // EnvelopeUpdateWithBody Update envelope
 //
 // Update envelope properties and settings.
@@ -18105,6 +19281,25 @@ func (c *Client) EnvelopeUpdateWithBody(ctx context.Context, contentType string,
 // Corresponds with POST /envelope/update (the `EnvelopeUpdate` operationId).
 func (c *Client) EnvelopeUpdate(ctx context.Context, body EnvelopeUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEnvelopeUpdateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EnvelopeUseWithBody Use envelope
+//
+// Create a document envelope from a template envelope. Upload custom files to replace the template PDFs and map them to specific envelope items using identifiers.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /envelope/use (the `EnvelopeUse` operationId).
+func (c *Client) EnvelopeUseWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvelopeUseRequestWithBody(c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -18600,6 +19795,46 @@ func NewEnvelopeAttachmentUpdateRequestWithBody(server string, contentType strin
 	}
 
 	operationPath := fmt.Sprintf("/envelope/attachment/update")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewEnvelopeCancelRequest calls the generic EnvelopeCancel builder with application/json body
+func NewEnvelopeCancelRequest(server string, body EnvelopeCancelJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewEnvelopeCancelRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewEnvelopeCancelRequestWithBody constructs an http.Request for the EnvelopeCancel method, with any body, and a specified content type
+func NewEnvelopeCancelRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/envelope/cancel")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -19145,6 +20380,46 @@ func NewEnvelopeRecipientGetRequest(server string, recipientId float32) (*http.R
 	return req, nil
 }
 
+// NewEnvelopeRedistributeRequest calls the generic EnvelopeRedistribute builder with application/json body
+func NewEnvelopeRedistributeRequest(server string, body EnvelopeRedistributeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewEnvelopeRedistributeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewEnvelopeRedistributeRequestWithBody constructs an http.Request for the EnvelopeRedistribute method, with any body, and a specified content type
+func NewEnvelopeRedistributeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/envelope/redistribute")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewEnvelopeUpdateRequest calls the generic EnvelopeUpdate builder with application/json body
 func NewEnvelopeUpdateRequest(server string, body EnvelopeUpdateJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -19166,6 +20441,35 @@ func NewEnvelopeUpdateRequestWithBody(server string, contentType string, body io
 	}
 
 	operationPath := fmt.Sprintf("/envelope/update")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewEnvelopeUseRequestWithBody constructs an http.Request for the EnvelopeUse method, with any body, and a specified content type
+func NewEnvelopeUseRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/envelope/use")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -19557,6 +20861,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /envelope/attachment/update (the `EnvelopeAttachmentUpdate` operationId).
 	EnvelopeAttachmentUpdateWithResponse(ctx context.Context, body EnvelopeAttachmentUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*EnvelopeAttachmentUpdateResponse, error)
 
+	// EnvelopeCancelWithBodyWithResponse Cancel envelope
+	//
+	// Cancel a pending envelope.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /envelope/cancel (the `EnvelopeCancel` operationId).
+	EnvelopeCancelWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnvelopeCancelResponse, error)
+
+	// EnvelopeCancelWithResponse Cancel envelope
+	//
+	// Cancel a pending envelope.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /envelope/cancel (the `EnvelopeCancel` operationId).
+	EnvelopeCancelWithResponse(ctx context.Context, body EnvelopeCancelJSONRequestBody, reqEditors ...RequestEditorFn) (*EnvelopeCancelResponse, error)
+
 	// EnvelopeCreateWithBodyWithResponse Create envelope
 	//
 	// Create an envelope using form data.
@@ -19773,6 +21095,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /envelope/recipient/{recipientId} (the `EnvelopeRecipientGet` operationId).
 	EnvelopeRecipientGetWithResponse(ctx context.Context, recipientId float32, reqEditors ...RequestEditorFn) (*EnvelopeRecipientGetResponse, error)
 
+	// EnvelopeRedistributeWithBodyWithResponse Redistribute envelope
+	//
+	// Redistribute the envelope to the provided recipients who have not actioned the envelope. Will use the distribution method set in the envelope. This also refreshes the signing-link expiration for the targeted unsigned recipients, renewing any expired links.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /envelope/redistribute (the `EnvelopeRedistribute` operationId).
+	EnvelopeRedistributeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnvelopeRedistributeResponse, error)
+
+	// EnvelopeRedistributeWithResponse Redistribute envelope
+	//
+	// Redistribute the envelope to the provided recipients who have not actioned the envelope. Will use the distribution method set in the envelope. This also refreshes the signing-link expiration for the targeted unsigned recipients, renewing any expired links.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /envelope/redistribute (the `EnvelopeRedistribute` operationId).
+	EnvelopeRedistributeWithResponse(ctx context.Context, body EnvelopeRedistributeJSONRequestBody, reqEditors ...RequestEditorFn) (*EnvelopeRedistributeResponse, error)
+
 	// EnvelopeUpdateWithBodyWithResponse Update envelope
 	//
 	// Update envelope properties and settings.
@@ -19790,6 +21130,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /envelope/update (the `EnvelopeUpdate` operationId).
 	EnvelopeUpdateWithResponse(ctx context.Context, body EnvelopeUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*EnvelopeUpdateResponse, error)
+
+	// EnvelopeUseWithBodyWithResponse Use envelope
+	//
+	// Create a document envelope from a template envelope. Upload custom files to replace the template PDFs and map them to specific envelope items using identifiers.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /envelope/use (the `EnvelopeUse` operationId).
+	EnvelopeUseWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnvelopeUseResponse, error)
 
 	// EnvelopeGetWithResponse Get envelope
 	//
@@ -20633,6 +21982,127 @@ func (r EnvelopeAttachmentUpdateResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r EnvelopeAttachmentUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EnvelopeCancelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Success bool `json:"success"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EnvelopeCancelResponse) GetJSON200() *struct {
+	Success bool `json:"success"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r EnvelopeCancelResponse) GetJSON400() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r EnvelopeCancelResponse) GetJSON401() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r EnvelopeCancelResponse) GetJSON403() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r EnvelopeCancelResponse) GetJSON500() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r EnvelopeCancelResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EnvelopeCancelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EnvelopeCancelResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EnvelopeCancelResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -22669,6 +24139,147 @@ func (r EnvelopeRecipientGetResponse) ContentType() string {
 	return ""
 }
 
+type EnvelopeRedistributeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Id         string `json:"id"`
+		Recipients []struct {
+			Email        string                                                `json:"email"`
+			Id           float32                                               `json:"id"`
+			Name         string                                                `json:"name"`
+			Role         EnvelopeRedistribute200JSONResponseBodyRecipientsRole `json:"role"`
+			SigningOrder nullable.Nullable[float32]                            `json:"signingOrder"`
+			SigningUrl   string                                                `json:"signingUrl"`
+			Token        string                                                `json:"token"`
+		} `json:"recipients"`
+		Success bool `json:"success"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EnvelopeRedistributeResponse) GetJSON200() *struct {
+	Id         string `json:"id"`
+	Recipients []struct {
+		Email        string                                                `json:"email"`
+		Id           float32                                               `json:"id"`
+		Name         string                                                `json:"name"`
+		Role         EnvelopeRedistribute200JSONResponseBodyRecipientsRole `json:"role"`
+		SigningOrder nullable.Nullable[float32]                            `json:"signingOrder"`
+		SigningUrl   string                                                `json:"signingUrl"`
+		Token        string                                                `json:"token"`
+	} `json:"recipients"`
+	Success bool `json:"success"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r EnvelopeRedistributeResponse) GetJSON400() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r EnvelopeRedistributeResponse) GetJSON401() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r EnvelopeRedistributeResponse) GetJSON403() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r EnvelopeRedistributeResponse) GetJSON500() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r EnvelopeRedistributeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EnvelopeRedistributeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EnvelopeRedistributeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EnvelopeRedistributeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type EnvelopeUpdateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -22830,6 +24441,145 @@ func (r EnvelopeUpdateResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r EnvelopeUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EnvelopeUseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Id         string `json:"id"`
+		Recipients []struct {
+			Email        string                                       `json:"email"`
+			Id           float32                                      `json:"id"`
+			Name         string                                       `json:"name"`
+			Role         EnvelopeUse200JSONResponseBodyRecipientsRole `json:"role"`
+			SigningOrder nullable.Nullable[float32]                   `json:"signingOrder"`
+			SigningUrl   string                                       `json:"signingUrl"`
+			Token        string                                       `json:"token"`
+		} `json:"recipients"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *struct {
+		Code   string `json:"code"`
+		Issues *[]struct {
+			Message string `json:"message"`
+		} `json:"issues,omitempty"`
+		Message string `json:"message"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EnvelopeUseResponse) GetJSON200() *struct {
+	Id         string `json:"id"`
+	Recipients []struct {
+		Email        string                                       `json:"email"`
+		Id           float32                                      `json:"id"`
+		Name         string                                       `json:"name"`
+		Role         EnvelopeUse200JSONResponseBodyRecipientsRole `json:"role"`
+		SigningOrder nullable.Nullable[float32]                   `json:"signingOrder"`
+		SigningUrl   string                                       `json:"signingUrl"`
+		Token        string                                       `json:"token"`
+	} `json:"recipients"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r EnvelopeUseResponse) GetJSON400() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r EnvelopeUseResponse) GetJSON401() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r EnvelopeUseResponse) GetJSON403() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r EnvelopeUseResponse) GetJSON500() *struct {
+	Code   string `json:"code"`
+	Issues *[]struct {
+		Message string `json:"message"`
+	} `json:"issues,omitempty"`
+	Message string `json:"message"`
+} {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r EnvelopeUseResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EnvelopeUseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EnvelopeUseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EnvelopeUseResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23905,6 +25655,36 @@ func (c *ClientWithResponses) EnvelopeAttachmentUpdateWithResponse(ctx context.C
 	return ParseEnvelopeAttachmentUpdateResponse(rsp)
 }
 
+// EnvelopeCancelWithBodyWithResponse Cancel envelope
+//
+// Cancel a pending envelope.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /envelope/cancel (the `EnvelopeCancel` operationId).
+func (c *ClientWithResponses) EnvelopeCancelWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnvelopeCancelResponse, error) {
+	rsp, err := c.EnvelopeCancelWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvelopeCancelResponse(rsp)
+}
+
+// EnvelopeCancelWithResponse Cancel envelope
+//
+// Cancel a pending envelope.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /envelope/cancel (the `EnvelopeCancel` operationId).
+func (c *ClientWithResponses) EnvelopeCancelWithResponse(ctx context.Context, body EnvelopeCancelJSONRequestBody, reqEditors ...RequestEditorFn) (*EnvelopeCancelResponse, error) {
+	rsp, err := c.EnvelopeCancel(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvelopeCancelResponse(rsp)
+}
+
 // EnvelopeCreateWithBodyWithResponse Create envelope
 //
 // Create an envelope using form data.
@@ -24265,6 +26045,36 @@ func (c *ClientWithResponses) EnvelopeRecipientGetWithResponse(ctx context.Conte
 	return ParseEnvelopeRecipientGetResponse(rsp)
 }
 
+// EnvelopeRedistributeWithBodyWithResponse Redistribute envelope
+//
+// Redistribute the envelope to the provided recipients who have not actioned the envelope. Will use the distribution method set in the envelope. This also refreshes the signing-link expiration for the targeted unsigned recipients, renewing any expired links.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /envelope/redistribute (the `EnvelopeRedistribute` operationId).
+func (c *ClientWithResponses) EnvelopeRedistributeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnvelopeRedistributeResponse, error) {
+	rsp, err := c.EnvelopeRedistributeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvelopeRedistributeResponse(rsp)
+}
+
+// EnvelopeRedistributeWithResponse Redistribute envelope
+//
+// Redistribute the envelope to the provided recipients who have not actioned the envelope. Will use the distribution method set in the envelope. This also refreshes the signing-link expiration for the targeted unsigned recipients, renewing any expired links.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /envelope/redistribute (the `EnvelopeRedistribute` operationId).
+func (c *ClientWithResponses) EnvelopeRedistributeWithResponse(ctx context.Context, body EnvelopeRedistributeJSONRequestBody, reqEditors ...RequestEditorFn) (*EnvelopeRedistributeResponse, error) {
+	rsp, err := c.EnvelopeRedistribute(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvelopeRedistributeResponse(rsp)
+}
+
 // EnvelopeUpdateWithBodyWithResponse Update envelope
 //
 // Update envelope properties and settings.
@@ -24293,6 +26103,21 @@ func (c *ClientWithResponses) EnvelopeUpdateWithResponse(ctx context.Context, bo
 		return nil, err
 	}
 	return ParseEnvelopeUpdateResponse(rsp)
+}
+
+// EnvelopeUseWithBodyWithResponse Use envelope
+//
+// Create a document envelope from a template envelope. Upload custom files to replace the template PDFs and map them to specific envelope items using identifiers.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /envelope/use (the `EnvelopeUse` operationId).
+func (c *ClientWithResponses) EnvelopeUseWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnvelopeUseResponse, error) {
+	rsp, err := c.EnvelopeUseWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvelopeUseResponse(rsp)
 }
 
 // EnvelopeGetWithResponse Get envelope
@@ -24836,6 +26661,86 @@ func ParseEnvelopeAttachmentUpdateResponse(rsp *http.Response) (*EnvelopeAttachm
 	}
 
 	response := &EnvelopeAttachmentUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Success bool `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEnvelopeCancelResponse parses an HTTP response from a EnvelopeCancelWithResponse call
+func ParseEnvelopeCancelResponse(rsp *http.Response) (*EnvelopeCancelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EnvelopeCancelResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -26202,6 +28107,96 @@ func ParseEnvelopeRecipientGetResponse(rsp *http.Response) (*EnvelopeRecipientGe
 	return response, nil
 }
 
+// ParseEnvelopeRedistributeResponse parses an HTTP response from a EnvelopeRedistributeWithResponse call
+func ParseEnvelopeRedistributeResponse(rsp *http.Response) (*EnvelopeRedistributeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EnvelopeRedistributeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Id         string `json:"id"`
+			Recipients []struct {
+				Email        string                                                `json:"email"`
+				Id           float32                                               `json:"id"`
+				Name         string                                                `json:"name"`
+				Role         EnvelopeRedistribute200JSONResponseBodyRecipientsRole `json:"role"`
+				SigningOrder nullable.Nullable[float32]                            `json:"signingOrder"`
+				SigningUrl   string                                                `json:"signingUrl"`
+				Token        string                                                `json:"token"`
+			} `json:"recipients"`
+			Success bool `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseEnvelopeUpdateResponse parses an HTTP response from a EnvelopeUpdateWithResponse call
 func ParseEnvelopeUpdateResponse(rsp *http.Response) (*EnvelopeUpdateResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -26242,6 +28237,95 @@ func ParseEnvelopeUpdateResponse(rsp *http.Response) (*EnvelopeUpdateResponse, e
 			UpdatedAt         string                                                                                          `json:"updatedAt"`
 			UserId            float32                                                                                         `json:"userId"`
 			Visibility        EnvelopeUpdate200JSONResponseBodyVisibility                                                     `json:"visibility"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest struct {
+			Code   string `json:"code"`
+			Issues *[]struct {
+				Message string `json:"message"`
+			} `json:"issues,omitempty"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEnvelopeUseResponse parses an HTTP response from a EnvelopeUseWithResponse call
+func ParseEnvelopeUseResponse(rsp *http.Response) (*EnvelopeUseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EnvelopeUseResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Id         string `json:"id"`
+			Recipients []struct {
+				Email        string                                       `json:"email"`
+				Id           float32                                      `json:"id"`
+				Name         string                                       `json:"name"`
+				Role         EnvelopeUse200JSONResponseBodyRecipientsRole `json:"role"`
+				SigningOrder nullable.Nullable[float32]                   `json:"signingOrder"`
+				SigningUrl   string                                       `json:"signingUrl"`
+				Token        string                                       `json:"token"`
+			} `json:"recipients"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
