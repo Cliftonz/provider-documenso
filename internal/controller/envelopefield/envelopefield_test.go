@@ -457,18 +457,6 @@ func TestObserveTreatsDroppedMetaPropsAsServerOwnedOnceApplied(t *testing.T) {
 	}
 }
 
-func TestCreateRecordsTheAppliedGeneration(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{createdJSON}}
-	cr := newField("", minimalSpec())
-	cr.SetGeneration(3)
-	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
-		t.Fatal(err)
-	}
-	if cr.Status.AppliedGeneration != 3 {
-		t.Errorf("appliedGeneration = %d, want 3", cr.Status.AppliedGeneration)
-	}
-}
-
 func TestUpdateRecordsTheAppliedGeneration(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
 	cr := observed(fullSpec())
@@ -495,5 +483,19 @@ func TestObserveLateInitializesRadioValueKeys(t *testing.T) {
 	want := &v1alpha1.FieldMeta{Values: []v1alpha1.FieldMetaValue{{ID: testkit.Ptr(1), Checked: testkit.Ptr(true), Value: "Yes"}}}
 	if !reflect.DeepEqual(cr.Spec.ForProvider.FieldMeta, want) {
 		t.Errorf("forProvider.fieldMeta\n got: %s\nwant: %s", testkit.Encode(t, cr.Spec.ForProvider.FieldMeta), testkit.Encode(t, want))
+	}
+}
+
+func TestUpdateRejectedKeepsTheAppliedGeneration(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	cr := observed(fullSpec())
+	cr.SetGeneration(3)
+	cr.Status.AppliedGeneration = 2
+	_, err := connectTo(t, api).Update(t.Context(), cr)
+	if err == nil || !strings.Contains(err.Error(), "400") {
+		t.Errorf("error = %v, want an error reporting HTTP 400", err)
+	}
+	if cr.Status.AppliedGeneration != 2 {
+		t.Errorf("appliedGeneration = %d, want 2", cr.Status.AppliedGeneration)
 	}
 }

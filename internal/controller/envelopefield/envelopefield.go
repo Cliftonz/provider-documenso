@@ -185,7 +185,6 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.EnvelopeField) (mana
 		return managed.ExternalCreation{}, err
 	}
 	meta.SetExternalName(cr, strconv.Itoa(created.Data[0].ID))
-	cr.Status.AppliedGeneration = cr.GetGeneration()
 	return managed.ExternalCreation{}, nil
 }
 
