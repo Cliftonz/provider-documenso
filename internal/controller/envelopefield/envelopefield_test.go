@@ -5,6 +5,7 @@
 package envelopefield
 
 import (
+	"cmp"
 	"net/http"
 	"reflect"
 	"strings"
@@ -169,9 +170,11 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 		edit(&fp)
 		return fp
 	}
+	withoutMeta, _, _ := strings.Cut(textJSON, `,"fieldMeta"`)
 	cases := map[string]struct {
-		spec v1alpha1.EnvelopeFieldParameters
-		want bool
+		remote string
+		spec   v1alpha1.EnvelopeFieldParameters
+		want   bool
 	}{
 		"MatchingWithServerDefaults": {spec: minimalSpec(), want: true},
 		"MatchingFullySpecified":     {spec: fullSpec(), want: true},
@@ -187,13 +190,14 @@ func TestObserveUpToDateComparesManagedFields(t *testing.T) {
 		"WidthDiffers":           {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.Width = 26 }), want: false},
 		"HeightDiffers":          {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.Height = 5 }), want: false},
 		"LabelDiffers":           {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.FieldMeta.Label = testkit.Ptr("Renamed") }), want: false},
-		"MetaPropMissingRemote":  {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.FieldMeta.CharacterLimit = testkit.Ptr(40.0) }), want: false},
+		"MetaPropMissingRemote":  {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.FieldMeta.CharacterLimit = testkit.Ptr(40.0) }), want: true},
+		"MetaMissingRemote":      {remote: withoutMeta + "}", spec: minimalSpec(), want: true},
 		"EnvelopeItemIDDiffers":  {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.EnvelopeItemID = "envelope_item_other" }), want: false},
 		"RecipientIsNotCompared": {spec: with(func(fp *v1alpha1.EnvelopeFieldParameters) { fp.RecipientID = "9" }), want: true},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			api := &testkit.Server{Status: http.StatusOK, Responses: []string{textJSON}}
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{cmp.Or(tc.remote, textJSON)}}
 			got, err := connectTo(t, api).Observe(t.Context(), newField("2", tc.spec))
 			if err != nil {
 				t.Fatal(err)

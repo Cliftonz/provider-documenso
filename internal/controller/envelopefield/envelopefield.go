@@ -80,11 +80,18 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	source := remote
 	source.FieldMeta = onlyAllowedProps(fp.Type, remote.FieldMeta)
 	lateInitialized := kit.LateInitialize(fp, kit.MustConvert[v1alpha1.EnvelopeFieldParameters](source))
+	desired := kit.MustConvert[placement](*fp)
+	desiredProps := kit.MustConvert[map[string]any](desired.FieldMeta)
+	serverKeptProps := kit.MustConvert[map[string]any](source.FieldMeta)
+	for name := range serverKeptProps {
+		serverKeptProps[name] = desiredProps[name]
+	}
+	desired.FieldMeta = kit.MustConvert[*v1alpha1.FieldMeta](serverKeptProps)
 	cr.Status.AtProvider = o
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        kit.SameJSON(kit.MustConvert[placement](*fp), source),
+		ResourceUpToDate:        kit.SameJSON(desired, source),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
 }
