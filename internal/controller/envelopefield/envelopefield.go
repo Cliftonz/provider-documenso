@@ -98,12 +98,20 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 
 func onlyAllowedProps(fieldType string, m *v1alpha1.FieldMeta) *v1alpha1.FieldMeta {
 	props := kit.MustConvert[map[string]any](m)
-	for name := range props {
-		if !slices.Contains(v1alpha1.AllowedFieldMetaProps[fieldType], name) {
-			delete(props, name)
-		}
+	keepOnly(props, v1alpha1.AllowedFieldMetaProps[fieldType])
+	values, _ := props["values"].([]any)
+	for _, value := range values {
+		keepOnly(value.(map[string]any), v1alpha1.AllowedFieldMetaValueProps[fieldType])
 	}
 	return kit.MustConvert[*v1alpha1.FieldMeta](props)
+}
+
+func keepOnly(m map[string]any, allowed []string) {
+	for name := range m {
+		if !slices.Contains(allowed, name) {
+			delete(m, name)
+		}
+	}
 }
 
 type apiFieldMeta struct {

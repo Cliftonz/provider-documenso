@@ -22,3 +22,9 @@ var AllowedFieldMetaProps = map[string][]string{
 	"CHECKBOX":  slices.Concat(universalFieldMetaProps, []string{"direction", "validationLength", "validationRule", "values"}),
 	"DROPDOWN":  slices.Concat(universalFieldMetaProps, []string{"defaultValue", "values"}),
 }
+
+var AllowedFieldMetaValueProps = map[string][]string{
+	"RADIO":    {"id", "checked", "value"},
+	"CHECKBOX": {"id", "checked", "value"},
+	"DROPDOWN": {"value"},
+}

@@ -409,3 +409,23 @@ func TestObserveIgnoresRemoteMetaPropsTheTypeDisallows(t *testing.T) {
 		t.Error("ResourceUpToDate = false, want true when only a disallowed remote prop differs")
 	}
 }
+
+func TestObserveLateInitializesOnlyValueKeysTheTypeAllows(t *testing.T) {
+	remote := `{"envelopeId":"envelope_abmxaesukiwyfeoh","envelopeItemId":"envelope_item_wvkcitrihaccstom","type":"DROPDOWN","id":2,"secondaryId":"cmwqsshuz0006t12s0y1v190m","recipientId":1,"page":1,"positionX":"12.345","positionY":"30","width":"25","height":"4","customText":"","inserted":false,"fieldMeta":{"label":"Plan","type":"dropdown","defaultValue":"Option 1","values":[{"id":1,"checked":false,"value":"Option 1"}]}}`
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{remote}}
+	fp := minimalSpec()
+	fp.Type = "DROPDOWN"
+	fp.FieldMeta = nil
+	cr := newField("2", fp)
+	got, err := connectTo(t, api).Observe(t.Context(), cr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.ResourceUpToDate {
+		t.Error("ResourceUpToDate = false, want true")
+	}
+	want := &v1alpha1.FieldMeta{Label: testkit.Ptr("Plan"), DefaultValue: testkit.Ptr("Option 1"), Values: []v1alpha1.FieldMetaValue{{Value: "Option 1"}}}
+	if !reflect.DeepEqual(cr.Spec.ForProvider.FieldMeta, want) {
+		t.Errorf("forProvider.fieldMeta\n got: %s\nwant: %s", testkit.Encode(t, cr.Spec.ForProvider.FieldMeta), testkit.Encode(t, want))
+	}
+}
