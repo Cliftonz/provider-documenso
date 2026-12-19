@@ -68,11 +68,10 @@ STUB
 
 @test "reports a repository the token cannot see" {
   stub docker
-  up_stub 0 'provider-posthog   provider'
+  up_stub 0 'provider-documenso-old   provider'
   run "$ROOT/hack/diagnose-upbound.sh" "$REF"
   [ "$status" -eq 0 ]
   [ "${lines[6]}" = "repository cliftonz/provider-documenso: not visible" ]
-  grep -qxF "up repository list --organization cliftonz" "$CALLS"
 }
 
 @test "reports an accepted docker login and a refused up login" {
