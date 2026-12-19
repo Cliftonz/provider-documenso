@@ -81,12 +81,14 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	source.FieldMeta = onlyAllowedProps(fp.Type, remote.FieldMeta)
 	lateInitialized := kit.LateInitialize(fp, kit.MustConvert[v1alpha1.EnvelopeFieldParameters](source))
 	desired := kit.MustConvert[placement](*fp)
-	desiredProps := kit.MustConvert[map[string]any](desired.FieldMeta)
-	serverKeptProps := kit.MustConvert[map[string]any](source.FieldMeta)
-	for name := range serverKeptProps {
-		serverKeptProps[name] = desiredProps[name]
+	if cr.Status.AppliedGeneration == cr.GetGeneration() {
+		desiredProps := kit.MustConvert[map[string]any](desired.FieldMeta)
+		serverKeptProps := kit.MustConvert[map[string]any](source.FieldMeta)
+		for name := range serverKeptProps {
+			serverKeptProps[name] = desiredProps[name]
+		}
+		desired.FieldMeta = kit.MustConvert[*v1alpha1.FieldMeta](serverKeptProps)
 	}
-	desired.FieldMeta = kit.MustConvert[*v1alpha1.FieldMeta](serverKeptProps)
 	cr.Status.AtProvider = o
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
@@ -183,6 +185,7 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.EnvelopeField) (mana
 		return managed.ExternalCreation{}, err
 	}
 	meta.SetExternalName(cr, strconv.Itoa(created.Data[0].ID))
+	cr.Status.AppliedGeneration = cr.GetGeneration()
 	return managed.ExternalCreation{}, nil
 }
 
@@ -204,6 +207,7 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeField) (mana
 		return managed.ExternalUpdate{}, err
 	}
 	cr.Status.AtProvider = updated.Data[0].observation()
+	cr.Status.AppliedGeneration = cr.GetGeneration()
 	return managed.ExternalUpdate{}, nil
 }
 

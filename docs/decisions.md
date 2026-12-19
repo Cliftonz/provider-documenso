@@ -51,3 +51,9 @@ SPDX-License-Identifier: Apache-2.0
 32. Distribute is one-shot, with no cancel or redistribute; the document e2e example distributes.
 33. EnvelopeField fieldMeta props are restricted per field type by CEL rules.
 34. EnvelopeField fieldMeta late-initialization is filtered by the allowed fieldMeta table.
+
+## 2026-12-18
+
+35. EnvelopeField remote fieldMeta props outside the type's allow list are ignored for drift.
+36. A spec fieldMeta prop the server returns absent or null is server-owned once an Update has run for the current generation, recorded in status.appliedGeneration; a changed spec is pushed once.
+37. EnvelopeField fieldMeta values items are filtered to the per-type keys: DROPDOWN keeps value only; RADIO and CHECKBOX keep id, checked and value.

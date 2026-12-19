@@ -429,3 +429,55 @@ func TestObserveLateInitializesOnlyValueKeysTheTypeAllows(t *testing.T) {
 		t.Errorf("forProvider.fieldMeta\n got: %s\nwant: %s", testkit.Encode(t, cr.Spec.ForProvider.FieldMeta), testkit.Encode(t, want))
 	}
 }
+
+func TestObserveTreatsDroppedMetaPropsAsServerOwnedOnceApplied(t *testing.T) {
+	cases := map[string]struct {
+		applied int64
+		want    bool
+	}{
+		"ChangedSpecNotYetApplied": {applied: 1, want: false},
+		"ChangedSpecApplied":       {applied: 2, want: true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{textJSON}}
+			fp := fullSpec()
+			fp.FieldMeta.CharacterLimit = testkit.Ptr(40.0)
+			cr := newField("2", fp)
+			cr.SetGeneration(2)
+			cr.Status.AppliedGeneration = tc.applied
+			got, err := connectTo(t, api).Observe(t.Context(), cr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.ResourceUpToDate != tc.want {
+				t.Errorf("ResourceUpToDate = %v, want %v", got.ResourceUpToDate, tc.want)
+			}
+		})
+	}
+}
+
+func TestCreateRecordsTheAppliedGeneration(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{createdJSON}}
+	cr := newField("", minimalSpec())
+	cr.SetGeneration(3)
+	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if cr.Status.AppliedGeneration != 3 {
+		t.Errorf("appliedGeneration = %d, want 3", cr.Status.AppliedGeneration)
+	}
+}
+
+func TestUpdateRecordsTheAppliedGeneration(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	cr := observed(fullSpec())
+	cr.SetGeneration(3)
+	cr.Status.AppliedGeneration = 2
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if cr.Status.AppliedGeneration != 3 {
+		t.Errorf("appliedGeneration = %d, want 3", cr.Status.AppliedGeneration)
+	}
+}

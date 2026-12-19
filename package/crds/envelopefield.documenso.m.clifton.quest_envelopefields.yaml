@@ -619,6 +619,9 @@ spec:
             type: object
           status:
             properties:
+              appliedGeneration:
+                format: int64
+                type: integer
               atProvider:
                 properties:
                   envelopeId:

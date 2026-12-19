@@ -207,6 +207,7 @@ type EnvelopeFieldSpec struct {
 type EnvelopeFieldStatus struct {
 	xpv2.ManagedResourceStatus `json:",inline"`
 	AtProvider                 EnvelopeFieldObservation `json:"atProvider,omitempty"`
+	AppliedGeneration          int64                    `json:"appliedGeneration,omitempty"`
 }
 
 // +kubebuilder:object:root=true
