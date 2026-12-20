@@ -58,8 +58,8 @@ spec:
               forProvider:
                 properties:
                   cancel:
-                    description: Cancel cancels a pending document once; nothing is
-                      sent while the document is not PENDING.
+                    description: Cancel cancels a pending document once; nothing happens
+                      while the document is not PENDING.
                     type: boolean
                   cancelReason:
                     description: CancelReason is sent with the cancellation.
@@ -447,9 +447,6 @@ spec:
                   rule: has(self.template) == has(oldSelf.template)
                 - message: cancel applies only to documents
                   rule: self.type != 'TEMPLATE' || !has(self.cancel) || !self.cancel
-                - message: cancel and distribute cannot both be set
-                  rule: '!has(self.cancel) || !self.cancel || !has(self.distribute)
-                    || !self.distribute'
                 - message: cancelReason requires cancel
                   rule: '!has(self.cancelReason) || (has(self.cancel) && self.cancel)'
                 - message: redistribute applies only to documents

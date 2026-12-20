@@ -816,7 +816,7 @@ func TestCreateDocumentNeverSendsCancel(t *testing.T) {
 	})
 }
 
-func pendingDocument(cancel *bool, reason *string, status string) *v1alpha1.Envelope {
+func documentWithStatus(cancel *bool, reason *string, status string) *v1alpha1.Envelope {
 	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document, Cancel: cancel, CancelReason: reason})
 	cr.Status.AtProvider.Status = status
 	return cr
@@ -824,7 +824,7 @@ func pendingDocument(cancel *bool, reason *string, status string) *v1alpha1.Enve
 
 func TestUpdateCancelsOnceAfterTheRegularUpdate(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, `{"success":true}`}}
-	cr := pendingDocument(testkit.Ptr(true), testkit.Ptr(cancelReason), "PENDING")
+	cr := documentWithStatus(testkit.Ptr(true), testkit.Ptr(cancelReason), "PENDING")
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -836,7 +836,7 @@ func TestUpdateCancelsOnceAfterTheRegularUpdate(t *testing.T) {
 
 func TestUpdateCancelsWithoutReason(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, `{"success":true}`}}
-	if _, err := connectTo(t, api).Update(t.Context(), pendingDocument(testkit.Ptr(true), nil, "PENDING")); err != nil {
+	if _, err := connectTo(t, api).Update(t.Context(), documentWithStatus(testkit.Ptr(true), nil, "PENDING")); err != nil {
 		t.Fatal(err)
 	}
 	testkit.AssertReceived(t, api, titleOnlyUpdate, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/cancel", Body: map[string]any{"envelopeId": envelopeID}})
@@ -844,9 +844,9 @@ func TestUpdateCancelsWithoutReason(t *testing.T) {
 
 func TestUpdateDoesNotCancel(t *testing.T) {
 	cases := map[string]*v1alpha1.Envelope{
-		"AlreadyCancelled": pendingDocument(testkit.Ptr(true), nil, "CANCELLED"),
-		"CancelUnset":      pendingDocument(nil, nil, "PENDING"),
-		"CancelFalse":      pendingDocument(testkit.Ptr(false), nil, "PENDING"),
+		"AlreadyCancelled": documentWithStatus(testkit.Ptr(true), nil, "CANCELLED"),
+		"CancelUnset":      documentWithStatus(nil, nil, "PENDING"),
+		"CancelFalse":      documentWithStatus(testkit.Ptr(false), nil, "PENDING"),
 	}
 	for name, cr := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -871,7 +871,19 @@ func TestUpdateCancelRejectedIsAnError(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
 	}
+	if s := cr.Status.AtProvider.Status; s != "PENDING" {
+		t.Errorf("status = %q, want PENDING", s)
+	}
 	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}, cancelRequest)
+}
+
+func TestUpdateRejectedSkipsCancel(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
+	_, err := connectTo(t, api).Update(t.Context(), documentWithStatus(testkit.Ptr(true), nil, "PENDING"))
+	if err == nil || !strings.Contains(err.Error(), "400") {
+		t.Errorf("error = %v, want an error reporting HTTP 400", err)
+	}
+	testkit.AssertReceived(t, api, titleOnlyUpdate)
 }
 
 const redistributeToken = "reminder-1"

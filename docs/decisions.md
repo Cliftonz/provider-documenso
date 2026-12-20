@@ -61,5 +61,5 @@ SPDX-License-Identifier: Apache-2.0
 ## 2026-12-19
 
 38. Envelope.spec.template creates a DOCUMENT from a template through /envelope/use, mapping template recipients by id to email, name and signingOrder; the block cannot be added or removed; id is fixed once set; recipients are fixed from creation. (Supersedes 31.)
-39. Envelope.spec.cancel cancels a PENDING document once through /envelope/cancel with the optional spec.cancelReason; outside PENDING it does nothing; cancel and distribute are mutually exclusive. (Supersedes 32 for cancel.)
+39. Envelope.spec.cancel cancels a PENDING document once through /envelope/cancel with the optional spec.cancelReason; outside PENDING it does nothing; cancel may be set alongside distribute; distribute acts while DRAFT and cancel while PENDING. (Supersedes 32 for cancel.)
 40. Envelope.spec.redistribute is a token; each new value resends a PENDING document once to every recipient with signingStatus NOT_SIGNED through /envelope/redistribute, recorded in status.redistributed by Update; outside PENDING it does nothing; redistribute and cancel are mutually exclusive. (Supersedes 32 for redistribute.)

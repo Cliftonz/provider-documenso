@@ -15,7 +15,6 @@ import (
 // +kubebuilder:validation:XValidation:rule="self.type == 'DOCUMENT' || !has(self.template)",message="template applies only to documents"
 // +kubebuilder:validation:XValidation:rule="has(self.template) == has(oldSelf.template)",message="template cannot be added or removed"
 // +kubebuilder:validation:XValidation:rule="self.type != 'TEMPLATE' || !has(self.cancel) || !self.cancel",message="cancel applies only to documents"
-// +kubebuilder:validation:XValidation:rule="!has(self.cancel) || !self.cancel || !has(self.distribute) || !self.distribute",message="cancel and distribute cannot both be set"
 // +kubebuilder:validation:XValidation:rule="!has(self.cancelReason) || (has(self.cancel) && self.cancel)",message="cancelReason requires cancel"
 // +kubebuilder:validation:XValidation:rule="self.type != 'TEMPLATE' || !has(self.redistribute)",message="redistribute applies only to documents"
 // +kubebuilder:validation:XValidation:rule="!has(self.redistribute) || !has(self.cancel) || !self.cancel",message="redistribute and cancel cannot both be set"
@@ -78,7 +77,7 @@ type EnvelopeParameters struct {
 	// +optional
 	Template *EnvelopeTemplate `json:"template,omitempty"`
 
-	// Cancel cancels a pending document once; nothing is sent while the document is not PENDING.
+	// Cancel cancels a pending document once; nothing happens while the document is not PENDING.
 	// +optional
 	Cancel *bool `json:"cancel,omitempty"`
 
