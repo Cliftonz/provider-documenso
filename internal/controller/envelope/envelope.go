@@ -81,7 +81,7 @@ func remoteParameters(o v1alpha1.EnvelopeObservation) v1alpha1.EnvelopeParameter
 
 func fieldsUpToDate(cr *v1alpha1.Envelope) bool {
 	desired := cr.Spec.ForProvider
-	desired.Type, desired.FolderIDRef, desired.FolderIDSelector, desired.Distribute = "", nil, nil, nil
+	desired.Type, desired.FolderIDRef, desired.FolderIDSelector, desired.Distribute, desired.Template = "", nil, nil, nil, nil
 	return kit.SameJSON(desired, remoteParameters(cr.Status.AtProvider))
 }
 
@@ -101,6 +101,9 @@ func lateInitializeExceptFolderAndEmptyAuth(fp *v1alpha1.EnvelopeParameters, rem
 }
 
 func (e *external) Create(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalCreation, error) {
+	if cr.Spec.ForProvider.Template != nil {
+		return managed.ExternalCreation{}, e.createFromTemplate(ctx, cr)
+	}
 	p := cr.Spec.ForProvider
 	p.FolderIDRef, p.FolderIDSelector, p.TemplateType, p.Distribute = nil, nil, nil, nil
 	payload := kit.MustJSON(p)
@@ -114,6 +117,27 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.Envelope) (managed.E
 	}
 	meta.SetExternalName(cr, resp.JSON200.Id)
 	return managed.ExternalCreation{}, nil
+}
+
+func (e *external) createFromTemplate(ctx context.Context, cr *v1alpha1.Envelope) error {
+	fp := cr.Spec.ForProvider
+	payload := kit.MustJSON(struct {
+		EnvelopeID         *string                      `json:"envelopeId"`
+		ExternalID         *string                      `json:"externalId,omitempty"`
+		FolderID           *string                      `json:"folderId,omitempty"`
+		Recipients         []v1alpha1.TemplateRecipient `json:"recipients,omitempty"`
+		DistributeDocument *bool                        `json:"distributeDocument,omitempty"`
+	}{fp.Template.ID, fp.ExternalID, fp.FolderID, fp.Template.Recipients, fp.Distribute})
+	contentType, body := mustMultipartPayload(payload)
+	resp, err := e.client.EnvelopeUseWithBodyWithResponse(ctx, contentType, body)
+	if err != nil {
+		return err
+	}
+	if err := kit.CheckStatus(fmt.Sprintf("create envelope %q from template", fp.Title), resp); err != nil {
+		return err
+	}
+	meta.SetExternalName(cr, resp.JSON200.Id)
+	return nil
 }
 
 func mustMultipartPayload(payload []byte) (string, *bytes.Buffer) {
@@ -161,7 +185,7 @@ func (e *external) distribute(ctx context.Context, cr *v1alpha1.Envelope) error 
 func (e *external) updateFields(ctx context.Context, cr *v1alpha1.Envelope) error {
 	id := meta.GetExternalName(cr)
 	data := cr.Spec.ForProvider
-	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta, data.Distribute = "", nil, nil, nil, nil
+	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta, data.Distribute, data.Template = "", nil, nil, nil, nil, nil
 	body := kit.MustJSON(struct {
 		EnvelopeID string                         `json:"envelopeId"`
 		Data       dataWithNullFolderAndEmptyAuth `json:"data"`

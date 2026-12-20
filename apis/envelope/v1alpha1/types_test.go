@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
@@ -126,6 +127,10 @@ func TestEnvelopeValidation(t *testing.T) {
 			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "TEMPLATE", Distribute: testkit.Ptr(true)},
 			want:   "distribute applies only to documents",
 		},
+		"template-on-template": {
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "TEMPLATE", Template: &v1alpha1.EnvelopeTemplate{ID: testkit.Ptr("env_tpl")}},
+			want:   "template applies only to documents",
+		},
 	}
 	for name, tc := range rejected {
 		t.Run(name, func(t *testing.T) {
@@ -175,6 +180,55 @@ func TestEnvelopeValidation(t *testing.T) {
 		e.Spec.ForProvider.Type = "DOCUMENT"
 		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "type is immutable") {
 			t.Errorf("update error = %v, want it to contain %q", err, "type is immutable")
+		}
+	})
+
+	t.Run("template is immutable", func(t *testing.T) {
+		e := envelope("immutable-template", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Template: &v1alpha1.EnvelopeTemplate{ID: testkit.Ptr("env_tpl")}})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+		e.Spec.ForProvider.Template.ID = testkit.Ptr("env_other")
+		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "template is immutable") {
+			t.Errorf("update error = %v, want it to contain %q", err, "template is immutable")
+		}
+	})
+
+	t.Run("template cannot be added after creation", func(t *testing.T) {
+		e := envelope("template-added", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT"})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+		e.Spec.ForProvider.Template = &v1alpha1.EnvelopeTemplate{ID: testkit.Ptr("env_tpl")}
+		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "template is immutable") {
+			t.Errorf("update error = %v, want it to contain %q", err, "template is immutable")
+		}
+	})
+
+	t.Run("a template recipient without email is rejected", func(t *testing.T) {
+		u := &unstructured.Unstructured{Object: map[string]any{
+			"apiVersion": v1alpha1.SchemeGroupVersion.String(),
+			"kind":       v1alpha1.EnvelopeKind,
+			"metadata":   map[string]any{"name": "recipient-without-email", "namespace": "default"},
+			"spec": map[string]any{"forProvider": map[string]any{
+				"title":    "NDA",
+				"type":     "DOCUMENT",
+				"template": map[string]any{"id": "env_tpl", "recipients": []any{map[string]any{"id": int64(7)}}},
+			}},
+		}}
+		want := "spec.forProvider.template.recipients[0].email: Required value"
+		if err := kube.Create(t.Context(), u); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("create error = %v, want it to contain %q", err, want)
+		}
+	})
+
+	t.Run("a document from a template is accepted", func(t *testing.T) {
+		e := envelope("template-copy", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Template: &v1alpha1.EnvelopeTemplate{
+			ID:         testkit.Ptr("env_tpl"),
+			Recipients: []v1alpha1.TemplateRecipient{{ID: 7, Email: "", Name: testkit.Ptr("Signer"), SigningOrder: testkit.Ptr(0)}},
+		}})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Errorf("create error = %v, want none", err)
 		}
 	})
 

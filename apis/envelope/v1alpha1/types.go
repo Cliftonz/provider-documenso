@@ -12,6 +12,8 @@ import (
 
 // +kubebuilder:validation:XValidation:rule="self.type != 'DOCUMENT' || !has(self.templateType)",message="templateType applies only to templates"
 // +kubebuilder:validation:XValidation:rule="self.type != 'TEMPLATE' || !has(self.distribute) || !self.distribute",message="distribute applies only to documents"
+// +kubebuilder:validation:XValidation:rule="self.type == 'DOCUMENT' || !has(self.template)",message="template applies only to documents"
+// +kubebuilder:validation:XValidation:rule="has(self.template) == has(oldSelf.template) && (!has(self.template) || self.template == oldSelf.template)",message="template is immutable"
 type EnvelopeParameters struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
@@ -66,6 +68,42 @@ type EnvelopeParameters struct {
 	// Distribute sends a draft document to its recipients once; nothing is sent after the document leaves DRAFT.
 	// +optional
 	Distribute *bool `json:"distribute,omitempty"`
+
+	// Template creates the document from a template envelope; it is used only at creation.
+	// +optional
+	Template *EnvelopeTemplate `json:"template,omitempty"`
+}
+
+type EnvelopeTemplate struct {
+	// ID is the id of the template envelope to create the document from.
+	// +crossplane:generate:reference:type=Envelope
+	// +optional
+	ID *string `json:"id,omitempty"`
+
+	// +optional
+	IDRef *xpv2.NamespacedReference `json:"idRef,omitempty"`
+
+	// +optional
+	IDSelector *xpv2.NamespacedSelector `json:"idSelector,omitempty"`
+
+	// Recipients fill the template recipients with matching ids.
+	// +optional
+	Recipients []TemplateRecipient `json:"recipients,omitempty"`
+}
+
+type TemplateRecipient struct {
+	ID int `json:"id"`
+
+	// +kubebuilder:validation:MaxLength=254
+	Email string `json:"email"`
+
+	// +kubebuilder:validation:MaxLength=255
+	// +optional
+	Name *string `json:"name,omitempty"`
+
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	SigningOrder *int `json:"signingOrder,omitempty"`
 }
 
 type EnvelopeMeta struct {

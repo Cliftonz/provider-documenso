@@ -38,5 +38,25 @@ func (mg *Envelope) ResolveReferences(ctx context.Context, c client.Reader) erro
 	mg.Spec.ForProvider.FolderID = reference.ToPtrValue(rsp.ResolvedValue)
 	mg.Spec.ForProvider.FolderIDRef = rsp.ResolvedReference
 
+	if mg.Spec.ForProvider.Template != nil {
+		rsp, err = r.Resolve(ctx, reference.NamespacedResolutionRequest{
+			CurrentValue: reference.FromPtrValue(mg.Spec.ForProvider.Template.ID),
+			Extract:      reference.ExternalName(),
+			Namespace:    mg.GetNamespace(),
+			Reference:    mg.Spec.ForProvider.Template.IDRef,
+			Selector:     mg.Spec.ForProvider.Template.IDSelector,
+			To: reference.To{
+				List:    &EnvelopeList{},
+				Managed: &Envelope{},
+			},
+		})
+		if err != nil {
+			return errors.Wrap(err, "mg.Spec.ForProvider.Template.ID")
+		}
+		mg.Spec.ForProvider.Template.ID = reference.ToPtrValue(rsp.ResolvedValue)
+		mg.Spec.ForProvider.Template.IDRef = rsp.ResolvedReference
+
+	}
+
 	return nil
 }

@@ -47,7 +47,7 @@ SPDX-License-Identifier: Apache-2.0
 28. Commit trailers already on main are left as they are.
 29. v0.1.0 is tagged from main with generated release notes; publishing uses the Upbound secrets.
 30. Envelope.type is optional, defaults to TEMPLATE and is immutable; templateType is rejected on documents.
-31. Documents are created blank, like templates; PDFs, recipients and fields come from the child kinds. /envelope/use is deferred.
+31. Documents are created blank, like templates; PDFs, recipients and fields come from the child kinds. /envelope/use is deferred. (Superseded by 38.)
 32. Distribute is one-shot, with no cancel or redistribute; the document e2e example distributes.
 33. EnvelopeField fieldMeta props are restricted per field type by CEL rules.
 34. EnvelopeField fieldMeta late-initialization is filtered by the allowed fieldMeta table.
@@ -57,3 +57,7 @@ SPDX-License-Identifier: Apache-2.0
 35. EnvelopeField remote fieldMeta props outside the type's allow list are ignored for drift.
 36. A spec fieldMeta prop the server returns absent or null is server-owned once an Update has run for the current generation, which Update (not Create) records in status.appliedGeneration; a changed spec is pushed once.
 37. EnvelopeField fieldMeta values items are filtered to the per-type keys: DROPDOWN keeps value only; RADIO and CHECKBOX keep id, checked and value.
+
+## 2026-12-19
+
+38. Envelope.spec.template creates a DOCUMENT from a template through /envelope/use, mapping template recipients by id to email, name and signingOrder; it is create-only and immutable. (Supersedes 31.)

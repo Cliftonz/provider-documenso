@@ -24,7 +24,7 @@ SPDX-License-Identifier: Apache-2.0
 
 First release, `v0.1.0`: the six kinds in section 4.2.
 
-Out of scope: the deprecated Document, Template and DirectLink APIs; creating documents from templates (`/envelope/use`); redistributing and cancelling envelopes; cluster-scoped managed resources and Crossplane v1.
+Out of scope: the deprecated Document, Template and DirectLink APIs; redistributing and cancelling envelopes; cluster-scoped managed resources and Crossplane v1.
 
 ## 2. Architecture
 
@@ -63,7 +63,7 @@ Provider configuration lives in `documenso.m.clifton.quest/v1beta1`: `ProviderCo
 | Kind | Documenso endpoints | External name |
 |---|---|---|
 | `Folder` | `GET /folder`, `POST /folder/create`, `/folder/update`, `/folder/delete` | folder `id` returned by create |
-| `Envelope` | `GET /envelope/{envelopeId}`, `POST /envelope/create`, `/envelope/update`, `/envelope/delete`, `/envelope/distribute` | envelope `id` returned by create |
+| `Envelope` | `GET /envelope/{envelopeId}`, `POST /envelope/create`, `/envelope/update`, `/envelope/delete`, `/envelope/distribute`, `/envelope/use` | envelope `id` returned by create |
 | `EnvelopeRecipient` | `GET /envelope/recipient/{recipientId}`, `POST /envelope/recipient/create-many`, `/update-many`, `/delete` | numeric recipient `id` returned by create |
 | `EnvelopeAttachment` | `GET /envelope/attachment`, `POST /envelope/attachment/create`, `/update`, `/delete` | attachment `id` returned by create |
 | `EnvelopeItem` | `GET /envelope/{envelopeId}` (items read from the envelope), `POST /envelope/item/create-many`, `/update-many`, `/delete` | item `id` returned by create |
@@ -82,8 +82,8 @@ Every parent id has a `...Ref` and `...Selector` so a manifest can reference the
 
 ### 4.3 Documenso behaviors carried into the API
 
-- An Envelope is created with no files; PDFs arrive only through EnvelopeItem, which is create-only for its file.
-- The Envelope spec has no inline recipients, fields or attachments; each is its own kind.
+- An Envelope is created with no files; PDFs arrive only through EnvelopeItem, which is create-only for its file. A document with `template` instead copies the template's files at creation.
+- The Envelope spec has no inline recipients, fields or attachments; each is its own kind. The one exception is `template.recipients`, which fills template recipients by id at creation.
 - An unset `Folder.parentId` or `Envelope.folderId` means the root folder and is not late-initialized.
 - Documented Documenso string limits and enums are enforced by the CRD schema, and CEL rules reject combinations Documenso refuses, such as `fieldMeta` on FREE_SIGNATURE fields.
 - Numeric field geometry is `float64`, so CRDs are generated with `allowDangerousTypes`.

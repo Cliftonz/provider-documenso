@@ -609,3 +609,76 @@ func TestUpdateRejectedSkipsDistribute(t *testing.T) {
 	}
 	testkit.AssertReceived(t, api, titleOnlyUpdate)
 }
+
+const templateEnvelopeID = "env_tpl"
+
+func templateCopySpec(distribute *bool) v1alpha1.EnvelopeParameters {
+	return v1alpha1.EnvelopeParameters{
+		Title: ndaTitle,
+		Type:  document,
+		Template: &v1alpha1.EnvelopeTemplate{
+			ID:         testkit.Ptr(templateEnvelopeID),
+			Recipients: []v1alpha1.TemplateRecipient{{ID: 7, Email: "signer@example.com", Name: testkit.Ptr("Signer")}},
+		},
+		Distribute: distribute,
+	}
+}
+
+func useRequest(body map[string]any) testkit.Request {
+	return testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/use", FormFields: []string{"payload"}, Body: body}
+}
+
+var templateRecipientsJSON = []any{map[string]any{"id": float64(7), "email": "signer@example.com", "name": "Signer"}}
+
+func TestCreateFromTemplatePostsUsePayloadAndSetsExternalName(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `","recipients":[]}`}}
+	cr := newEnvelope("", templateCopySpec(testkit.Ptr(true)))
+	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if got := meta.GetExternalName(cr); got != envelopeID {
+		t.Errorf("external-name = %q, want %q", got, envelopeID)
+	}
+	testkit.AssertReceived(t, api, useRequest(map[string]any{
+		"envelopeId":         templateEnvelopeID,
+		"recipients":         templateRecipientsJSON,
+		"distributeDocument": true,
+	}))
+}
+
+func TestCreateFromTemplateWithoutDistributeOmitsDistributeDocument(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `","recipients":[]}`}}
+	if _, err := connectTo(t, api).Create(t.Context(), newEnvelope("", templateCopySpec(nil))); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, useRequest(map[string]any{
+		"envelopeId": templateEnvelopeID,
+		"recipients": templateRecipientsJSON,
+	}))
+}
+
+func TestObserveTemplateCopyIgnoresTemplateForDrift(t *testing.T) {
+	remote := strings.Replace(documentJSON("DRAFT"), `"templateId":null`, `"templateId":2`, 1)
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{remote}}
+	fp := ndaSpec()
+	fp.Type = document
+	fp.TemplateType = nil
+	fp.Template = templateCopySpec(nil).Template
+	fp.Template.IDRef = &xpv2.NamespacedReference{Name: "nda"}
+	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, fp))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("observation = %+v, want %+v", got, want)
+	}
+}
+
+func TestUpdateTemplateCopyOmitsTemplate(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
+	if _, err := connectTo(t, api).Update(t.Context(), newEnvelope(envelopeID, templateCopySpec(nil))); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, titleOnlyUpdate)
+}
