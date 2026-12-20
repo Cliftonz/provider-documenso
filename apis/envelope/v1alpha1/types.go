@@ -70,6 +70,7 @@ type EnvelopeParameters struct {
 	Distribute *bool `json:"distribute,omitempty"`
 
 	// Template creates the document from a template envelope; it is used only at creation.
+	// An unset folderId places the copy at the root folder like any envelope.
 	// +optional
 	Template *EnvelopeTemplate `json:"template,omitempty"`
 }
@@ -94,7 +95,9 @@ type EnvelopeTemplate struct {
 	Recipients []TemplateRecipient `json:"recipients,omitempty"`
 }
 
+// A TemplateRecipient sets the email, name and signing order of one template recipient in the copy.
 type TemplateRecipient struct {
+	// ID is the recipient id inside the template whose copy receives these values.
 	ID int `json:"id"`
 
 	// +kubebuilder:validation:MaxLength=254

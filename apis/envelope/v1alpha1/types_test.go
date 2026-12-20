@@ -58,6 +58,10 @@ func envelope(name string, p v1alpha1.EnvelopeParameters) *v1alpha1.Envelope {
 	}
 }
 
+func templateCopy(r v1alpha1.TemplateRecipient) v1alpha1.EnvelopeParameters {
+	return v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Template: &v1alpha1.EnvelopeTemplate{ID: testkit.Ptr("env_tpl"), Recipients: []v1alpha1.TemplateRecipient{r}}}
+}
+
 func TestEnvelopeValidation(t *testing.T) {
 	kube := apiServer(t)
 
@@ -136,6 +140,18 @@ func TestEnvelopeValidation(t *testing.T) {
 		"template-without-id-ref-or-selector": {
 			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Template: &v1alpha1.EnvelopeTemplate{}},
 			want:   "one of id, idRef or idSelector is required",
+		},
+		"long-template-recipient-email": {
+			params: templateCopy(v1alpha1.TemplateRecipient{ID: 7, Email: strings.Repeat("e", 255)}),
+			want:   "spec.forProvider.template.recipients[0].email: Too long",
+		},
+		"long-template-recipient-name": {
+			params: templateCopy(v1alpha1.TemplateRecipient{ID: 7, Email: "signer@example.com", Name: testkit.Ptr(strings.Repeat("n", 256))}),
+			want:   "spec.forProvider.template.recipients[0].name: Too long",
+		},
+		"negative-template-recipient-signing-order": {
+			params: templateCopy(v1alpha1.TemplateRecipient{ID: 7, Email: "signer@example.com", SigningOrder: testkit.Ptr(-1)}),
+			want:   "spec.forProvider.template.recipients[0].signingOrder: Invalid value",
 		},
 	}
 	for name, tc := range rejected {
@@ -249,7 +265,7 @@ func TestEnvelopeValidation(t *testing.T) {
 	t.Run("a document from a template is accepted", func(t *testing.T) {
 		e := envelope("template-copy", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Template: &v1alpha1.EnvelopeTemplate{
 			ID:         testkit.Ptr("env_tpl"),
-			Recipients: []v1alpha1.TemplateRecipient{{ID: 7, Email: "", Name: testkit.Ptr("Signer"), SigningOrder: testkit.Ptr(0)}},
+			Recipients: []v1alpha1.TemplateRecipient{{ID: 7, Email: "signer@example.com", Name: testkit.Ptr("Signer"), SigningOrder: testkit.Ptr(0)}},
 		}})
 		if err := kube.Create(t.Context(), e); err != nil {
 			t.Errorf("create error = %v, want none", err)

@@ -60,4 +60,4 @@ SPDX-License-Identifier: Apache-2.0
 
 ## 2026-12-19
 
-38. Envelope.spec.template creates a DOCUMENT from a template through /envelope/use, mapping template recipients by id to email, name and signingOrder; the block cannot be added or removed, and id and recipients are immutable once set. (Supersedes 31.)
+38. Envelope.spec.template creates a DOCUMENT from a template through /envelope/use, mapping template recipients by id to email, name and signingOrder; the block cannot be added or removed; id is fixed once set; recipients are fixed from creation. (Supersedes 31.)

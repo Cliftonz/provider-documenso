@@ -682,3 +682,85 @@ func TestUpdateTemplateCopyOmitsTemplate(t *testing.T) {
 	}
 	testkit.AssertReceived(t, api, titleOnlyUpdate)
 }
+
+func TestCreateFromTemplateSendsExternalIDFolderAndSigningOrder(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `","recipients":[]}`}}
+	fp := templateCopySpec(nil)
+	fp.ExternalID = testkit.Ptr("nda-v1")
+	fp.FolderID = testkit.Ptr(folderID)
+	fp.Template.Recipients[0].SigningOrder = testkit.Ptr(2)
+	if _, err := connectTo(t, api).Create(t.Context(), newEnvelope("", fp)); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, useRequest(map[string]any{
+		"envelopeId": templateEnvelopeID,
+		"externalId": "nda-v1",
+		"folderId":   folderID,
+		"recipients": []any{map[string]any{"id": float64(7), "email": "signer@example.com", "name": "Signer", "signingOrder": float64(2)}},
+	}))
+}
+
+func TestCreateFromTemplateRejectedIsAnError(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"Template not found"}`}}
+	cr := newEnvelope("", templateCopySpec(nil))
+	_, err := connectTo(t, api).Create(t.Context(), cr)
+	if err == nil || !strings.Contains(err.Error(), "400") {
+		t.Errorf("error = %v, want an error reporting HTTP 400", err)
+	}
+	if got := meta.GetExternalName(cr); got != "" {
+		t.Errorf("external-name = %q, want it unset", got)
+	}
+}
+
+func templateCopyOf(remote string) string {
+	return strings.Replace(remote, `"templateId":null`, `"templateId":2`, 1)
+}
+
+func TestPendingTemplateCopyToDistributeIsNotSentAgain(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{templateCopyOf(documentJSON("PENDING"))}}
+	e := connectTo(t, api)
+	fp := distributedDocumentSpec()
+	fp.Template = templateCopySpec(nil).Template
+	cr := newEnvelope(envelopeID, fp)
+	got, err := e.Observe(t.Context(), cr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("observation = %+v, want %+v", got, want)
+	}
+	if _, err := e.Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID})
+}
+
+func TestTemplateCopyWithoutFolderMovesToRoot(t *testing.T) {
+	remote := strings.Replace(templateCopyOf(documentJSON("DRAFT")), `"folderId":"fld_templates"`, `"folderId":"fld_tpl"`, 1)
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{remote, updatedJSON}}
+	e := connectTo(t, api)
+	fp := ndaSpec()
+	fp.Type = document
+	fp.TemplateType = nil
+	fp.FolderID = nil
+	fp.Template = templateCopySpec(nil).Template
+	cr := newEnvelope(envelopeID, fp)
+	got, err := e.Observe(t.Context(), cr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ResourceUpToDate {
+		t.Error("ResourceUpToDate = true, want false so Update moves the copy to the root folder")
+	}
+	if _, err := e.Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if len(api.Received) != 2 || api.Received[1].Path != "/api/v2/envelope/update" {
+		t.Fatalf("received requests = %#v, want a get then an update", api.Received)
+	}
+	data := api.Received[1].Body["data"].(map[string]any)
+	if folder, sent := data["folderId"]; !sent || folder != nil {
+		t.Errorf("update data folderId = %v (sent %v), want null", folder, sent)
+	}
+}

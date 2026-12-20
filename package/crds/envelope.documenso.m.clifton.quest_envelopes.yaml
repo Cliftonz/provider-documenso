@@ -271,8 +271,9 @@ spec:
                         type: boolean
                     type: object
                   template:
-                    description: Template creates the document from a template envelope;
-                      it is used only at creation.
+                    description: |-
+                      Template creates the document from a template envelope; it is used only at creation.
+                      An unset folderId places the copy at the root folder like any envelope.
                     properties:
                       id:
                         description: ID is the id of the template envelope to create
@@ -362,11 +363,15 @@ spec:
                         description: Recipients fill the template recipients with
                           matching ids.
                         items:
+                          description: A TemplateRecipient sets the email, name and
+                            signing order of one template recipient in the copy.
                           properties:
                             email:
                               maxLength: 254
                               type: string
                             id:
+                              description: ID is the recipient id inside the template
+                                whose copy receives these values.
                               type: integer
                             name:
                               maxLength: 255

@@ -127,7 +127,13 @@ func (e *external) createFromTemplate(ctx context.Context, cr *v1alpha1.Envelope
 		FolderID           *string                      `json:"folderId,omitempty"`
 		Recipients         []v1alpha1.TemplateRecipient `json:"recipients,omitempty"`
 		DistributeDocument *bool                        `json:"distributeDocument,omitempty"`
-	}{fp.Template.ID, fp.ExternalID, fp.FolderID, fp.Template.Recipients, fp.Distribute})
+	}{
+		EnvelopeID:         fp.Template.ID,
+		ExternalID:         fp.ExternalID,
+		FolderID:           fp.FolderID,
+		Recipients:         fp.Template.Recipients,
+		DistributeDocument: fp.Distribute,
+	})
 	contentType, body := mustMultipartPayload(payload)
 	resp, err := e.client.EnvelopeUseWithBodyWithResponse(ctx, contentType, body)
 	if err != nil {
