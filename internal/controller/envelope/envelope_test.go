@@ -712,12 +712,12 @@ func TestCreateFromTemplateRejectedIsAnError(t *testing.T) {
 	}
 }
 
-func templateCopyOf(remote string) string {
+func withTemplateID(remote string) string {
 	return strings.Replace(remote, `"templateId":null`, `"templateId":2`, 1)
 }
 
 func TestPendingTemplateCopyToDistributeIsNotSentAgain(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{templateCopyOf(documentJSON("PENDING"))}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{withTemplateID(documentJSON("PENDING"))}}
 	e := connectTo(t, api)
 	fp := distributedDocumentSpec()
 	fp.Template = templateCopySpec(nil).Template
@@ -737,7 +737,7 @@ func TestPendingTemplateCopyToDistributeIsNotSentAgain(t *testing.T) {
 }
 
 func TestTemplateCopyWithoutFolderMovesToRoot(t *testing.T) {
-	remote := strings.Replace(templateCopyOf(documentJSON("DRAFT")), `"folderId":"fld_templates"`, `"folderId":"fld_tpl"`, 1)
+	remote := strings.Replace(withTemplateID(documentJSON("DRAFT")), `"folderId":"fld_templates"`, `"folderId":"fld_tpl"`, 1)
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{remote, updatedJSON}}
 	e := connectTo(t, api)
 	fp := ndaSpec()
@@ -763,4 +763,110 @@ func TestTemplateCopyWithoutFolderMovesToRoot(t *testing.T) {
 	if folder, sent := data["folderId"]; !sent || folder != nil {
 		t.Errorf("update data folderId = %v (sent %v), want null", folder, sent)
 	}
+}
+
+const cancelReason = "Superseded by v2"
+
+var cancelRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/cancel", Body: map[string]any{"envelopeId": envelopeID, "reason": cancelReason}}
+
+func cancelledDocumentSpec() v1alpha1.EnvelopeParameters {
+	fp := ndaSpec()
+	fp.Type = document
+	fp.TemplateType = nil
+	fp.Cancel = testkit.Ptr(true)
+	fp.CancelReason = testkit.Ptr(cancelReason)
+	return fp
+}
+
+func TestObserveDocumentToCancel(t *testing.T) {
+	cases := map[string]bool{
+		"PENDING":   false,
+		"CANCELLED": true,
+		"DRAFT":     true,
+	}
+	for status, upToDate := range cases {
+		t.Run(status, func(t *testing.T) {
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON(status)}}
+			got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, cancelledDocumentSpec()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: upToDate}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("observation = %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestCreateDocumentNeverSendsCancel(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
+	cr := newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document, Cancel: testkit.Ptr(true), CancelReason: testkit.Ptr(cancelReason)})
+	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{
+		Method:     http.MethodPost,
+		Path:       "/api/v2/envelope/create",
+		FormFields: []string{"payload"},
+		Body:       map[string]any{titleKey: ndaTitle, "type": document},
+	})
+}
+
+func pendingDocument(cancel *bool, reason *string, status string) *v1alpha1.Envelope {
+	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document, Cancel: cancel, CancelReason: reason})
+	cr.Status.AtProvider.Status = status
+	return cr
+}
+
+func TestUpdateCancelsOnceAfterTheRegularUpdate(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, `{"success":true}`}}
+	cr := pendingDocument(testkit.Ptr(true), testkit.Ptr(cancelReason), "PENDING")
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, titleOnlyUpdate, cancelRequest)
+	if s := cr.Status.AtProvider.Status; s != "CANCELLED" {
+		t.Errorf("status = %q, want CANCELLED", s)
+	}
+}
+
+func TestUpdateCancelsWithoutReason(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, `{"success":true}`}}
+	if _, err := connectTo(t, api).Update(t.Context(), pendingDocument(testkit.Ptr(true), nil, "PENDING")); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, titleOnlyUpdate, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/cancel", Body: map[string]any{"envelopeId": envelopeID}})
+}
+
+func TestUpdateDoesNotCancel(t *testing.T) {
+	cases := map[string]*v1alpha1.Envelope{
+		"AlreadyCancelled": pendingDocument(testkit.Ptr(true), nil, "CANCELLED"),
+		"CancelUnset":      pendingDocument(nil, nil, "PENDING"),
+		"CancelFalse":      pendingDocument(testkit.Ptr(false), nil, "PENDING"),
+	}
+	for name, cr := range cases {
+		t.Run(name, func(t *testing.T) {
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
+			if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+				t.Fatal(err)
+			}
+			testkit.AssertReceived(t, api, titleOnlyUpdate)
+		})
+	}
+}
+
+func TestUpdateCancelRejectedIsAnError(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("PENDING"), `{"message":"Envelope cannot be cancelled"}`}}
+	e := connectTo(t, api)
+	cr := newEnvelope(envelopeID, cancelledDocumentSpec())
+	if _, err := e.Observe(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	api.Status = http.StatusBadRequest
+	_, err := e.Update(t.Context(), cr)
+	if err == nil || !strings.Contains(err.Error(), "400") {
+		t.Errorf("error = %v, want an error reporting HTTP 400", err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}, cancelRequest)
 }

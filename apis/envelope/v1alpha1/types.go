@@ -14,6 +14,9 @@ import (
 // +kubebuilder:validation:XValidation:rule="self.type != 'TEMPLATE' || !has(self.distribute) || !self.distribute",message="distribute applies only to documents"
 // +kubebuilder:validation:XValidation:rule="self.type == 'DOCUMENT' || !has(self.template)",message="template applies only to documents"
 // +kubebuilder:validation:XValidation:rule="has(self.template) == has(oldSelf.template)",message="template cannot be added or removed"
+// +kubebuilder:validation:XValidation:rule="self.type != 'TEMPLATE' || !has(self.cancel) || !self.cancel",message="cancel applies only to documents"
+// +kubebuilder:validation:XValidation:rule="!has(self.cancel) || !self.cancel || !has(self.distribute) || !self.distribute",message="cancel and distribute cannot both be set"
+// +kubebuilder:validation:XValidation:rule="!has(self.cancelReason) || (has(self.cancel) && self.cancel)",message="cancelReason requires cancel"
 type EnvelopeParameters struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
@@ -70,9 +73,16 @@ type EnvelopeParameters struct {
 	Distribute *bool `json:"distribute,omitempty"`
 
 	// Template creates the document from a template envelope; it is used only at creation.
-	// An unset folderId places the copy at the root folder like any envelope.
 	// +optional
 	Template *EnvelopeTemplate `json:"template,omitempty"`
+
+	// Cancel cancels a pending document once; nothing is sent while the document is not PENDING.
+	// +optional
+	Cancel *bool `json:"cancel,omitempty"`
+
+	// CancelReason is sent with the cancellation.
+	// +optional
+	CancelReason *string `json:"cancelReason,omitempty"`
 }
 
 // +kubebuilder:validation:XValidation:rule="has(self.id) || has(self.idRef) || has(self.idSelector)",message="one of id, idRef or idSelector is required"

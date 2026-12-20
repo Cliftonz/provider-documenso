@@ -57,7 +57,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        fieldsUpToDate(cr) && !distributePending(cr),
+		ResourceUpToDate:        fieldsUpToDate(cr) && !distributePending(cr) && !cancelPending(cr),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
 }
@@ -81,12 +81,16 @@ func remoteParameters(o v1alpha1.EnvelopeObservation) v1alpha1.EnvelopeParameter
 
 func fieldsUpToDate(cr *v1alpha1.Envelope) bool {
 	desired := cr.Spec.ForProvider
-	desired.Type, desired.FolderIDRef, desired.FolderIDSelector, desired.Distribute, desired.Template = "", nil, nil, nil, nil
+	desired.Type, desired.FolderIDRef, desired.FolderIDSelector, desired.Distribute, desired.Template, desired.Cancel, desired.CancelReason = "", nil, nil, nil, nil, nil, nil
 	return kit.SameJSON(desired, remoteParameters(cr.Status.AtProvider))
 }
 
 func distributePending(cr *v1alpha1.Envelope) bool {
 	return kit.Value(cr.Spec.ForProvider.Distribute) && cr.Status.AtProvider.Status == "DRAFT"
+}
+
+func cancelPending(cr *v1alpha1.Envelope) bool {
+	return kit.Value(cr.Spec.ForProvider.Cancel) && cr.Status.AtProvider.Status == "PENDING"
 }
 
 func lateInitializeExceptFolderAndEmptyAuth(fp *v1alpha1.EnvelopeParameters, remote v1alpha1.EnvelopeParameters) bool {
@@ -105,7 +109,7 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.Envelope) (managed.E
 		return managed.ExternalCreation{}, e.createFromTemplate(ctx, cr)
 	}
 	p := cr.Spec.ForProvider
-	p.FolderIDRef, p.FolderIDSelector, p.TemplateType, p.Distribute = nil, nil, nil, nil
+	p.FolderIDRef, p.FolderIDSelector, p.TemplateType, p.Distribute, p.Cancel, p.CancelReason = nil, nil, nil, nil, nil, nil
 	payload := kit.MustJSON(p)
 	contentType, body := mustMultipartPayload(payload)
 	resp, err := e.client.EnvelopeCreateWithBodyWithResponse(ctx, contentType, body)
@@ -164,6 +168,7 @@ type dataWithNullFolderAndEmptyAuth struct {
 
 func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalUpdate, error) {
 	sendPending := distributePending(cr)
+	sendCancel := cancelPending(cr)
 	if !fieldsUpToDate(cr) {
 		if err := e.updateFields(ctx, cr); err != nil {
 			return managed.ExternalUpdate{}, err
@@ -171,6 +176,9 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.E
 	}
 	if sendPending {
 		return managed.ExternalUpdate{}, e.distribute(ctx, cr)
+	}
+	if sendCancel {
+		return managed.ExternalUpdate{}, e.cancel(ctx, cr)
 	}
 	return managed.ExternalUpdate{}, nil
 }
@@ -188,10 +196,23 @@ func (e *external) distribute(ctx context.Context, cr *v1alpha1.Envelope) error 
 	return nil
 }
 
+func (e *external) cancel(ctx context.Context, cr *v1alpha1.Envelope) error {
+	id := meta.GetExternalName(cr)
+	resp, err := e.client.EnvelopeCancelWithResponse(ctx, documenso.EnvelopeCancelJSONRequestBody{EnvelopeId: id, Reason: cr.Spec.ForProvider.CancelReason})
+	if err != nil {
+		return err
+	}
+	if err := kit.CheckStatus(fmt.Sprintf("cancel envelope %q", id), resp); err != nil {
+		return err
+	}
+	cr.Status.AtProvider.Status = "CANCELLED"
+	return nil
+}
+
 func (e *external) updateFields(ctx context.Context, cr *v1alpha1.Envelope) error {
 	id := meta.GetExternalName(cr)
 	data := cr.Spec.ForProvider
-	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta, data.Distribute, data.Template = "", nil, nil, nil, nil, nil
+	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta, data.Distribute, data.Template, data.Cancel, data.CancelReason = "", nil, nil, nil, nil, nil, nil, nil
 	body := kit.MustJSON(struct {
 		EnvelopeID string                         `json:"envelopeId"`
 		Data       dataWithNullFolderAndEmptyAuth `json:"data"`

@@ -57,6 +57,13 @@ spec:
             properties:
               forProvider:
                 properties:
+                  cancel:
+                    description: Cancel cancels a pending document once; nothing is
+                      sent while the document is not PENDING.
+                    type: boolean
+                  cancelReason:
+                    description: CancelReason is sent with the cancellation.
+                    type: string
                   distribute:
                     description: Distribute sends a draft document to its recipients
                       once; nothing is sent after the document leaves DRAFT.
@@ -271,9 +278,8 @@ spec:
                         type: boolean
                     type: object
                   template:
-                    description: |-
-                      Template creates the document from a template envelope; it is used only at creation.
-                      An unset folderId places the copy at the root folder like any envelope.
+                    description: Template creates the document from a template envelope;
+                      it is used only at creation.
                     properties:
                       id:
                         description: ID is the id of the template envelope to create
@@ -434,6 +440,13 @@ spec:
                   rule: self.type == 'DOCUMENT' || !has(self.template)
                 - message: template cannot be added or removed
                   rule: has(self.template) == has(oldSelf.template)
+                - message: cancel applies only to documents
+                  rule: self.type != 'TEMPLATE' || !has(self.cancel) || !self.cancel
+                - message: cancel and distribute cannot both be set
+                  rule: '!has(self.cancel) || !self.cancel || !has(self.distribute)
+                    || !self.distribute'
+                - message: cancelReason requires cancel
+                  rule: '!has(self.cancelReason) || (has(self.cancel) && self.cancel)'
               managementPolicies:
                 default:
                 - '*'
