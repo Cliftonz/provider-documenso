@@ -5,6 +5,7 @@
 package envelope
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -939,7 +940,7 @@ func TestObserveDocumentToRedistribute(t *testing.T) {
 
 func TestCreateDocumentNeverSendsRedistribute(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
-	cr := newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document, Redistribute: testkit.Ptr(redistributeToken)})
+	cr := newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document, Distribute: testkit.Ptr(true), Redistribute: testkit.Ptr(redistributeToken)})
 	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -997,16 +998,19 @@ func TestUpdateDoesNotRedistribute(t *testing.T) {
 	}
 }
 
-func TestUpdateRedistributeRejectedIsAnError(t *testing.T) {
+func connectFailingAt(t *testing.T, failingPath string, status int) (*external, *[]string) {
+	t.Helper()
+	var paths []string
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.URL.Path)
 		w.Header().Set("Content-Type", "application/json")
 		body := updatedJSON
-		switch r.URL.Path {
-		case getEnvelope.Path:
+		if r.URL.Path == getEnvelope.Path {
 			body = pendingWithRecipients(mixedRecipients)
-		case redistributeRequest.Path:
-			w.WriteHeader(http.StatusBadRequest)
-			body = `{"message":"Envelope is not pending"}`
+		}
+		if r.URL.Path == failingPath {
+			w.WriteHeader(status)
+			body = `{"message":"rejected"}`
 		}
 		if _, err := io.WriteString(w, body); err != nil {
 			t.Error(err)
@@ -1017,12 +1021,59 @@ func TestUpdateRedistributeRejectedIsAnError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cr := redistributedDocument(testkit.Ptr(redistributeToken), "", "PENDING")
-	_, err = (&external{client: client}).Update(t.Context(), cr)
-	if err == nil || !strings.Contains(err.Error(), "400") {
-		t.Errorf("error = %v, want an error reporting HTTP 400", err)
+	return &external{client: client}, &paths
+}
+
+func TestUpdateRedistributeFailures(t *testing.T) {
+	cases := map[string]struct {
+		failingPath string
+		status      int
+		wantPaths   []string
+	}{
+		"RedistributeRejected":    {redistributeRequest.Path, http.StatusBadRequest, []string{titleOnlyUpdate.Path, getEnvelope.Path, redistributeRequest.Path}},
+		"RecipientLookupRejected": {getEnvelope.Path, http.StatusInternalServerError, []string{titleOnlyUpdate.Path, getEnvelope.Path}},
+		"UpdateRejected":          {titleOnlyUpdate.Path, http.StatusBadRequest, []string{titleOnlyUpdate.Path}},
 	}
-	if got := cr.Status.Redistributed; got != "" {
-		t.Errorf("redistributed = %q, want it unrecorded", got)
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			e, paths := connectFailingAt(t, tc.failingPath, tc.status)
+			cr := redistributedDocument(testkit.Ptr(redistributeToken), "", "PENDING")
+			_, err := e.Update(t.Context(), cr)
+			if err == nil || !strings.Contains(err.Error(), fmt.Sprint(tc.status)) {
+				t.Errorf("error = %v, want an error reporting HTTP %d", err, tc.status)
+			}
+			if !reflect.DeepEqual(*paths, tc.wantPaths) {
+				t.Errorf("requested paths = %v, want %v", *paths, tc.wantPaths)
+			}
+			if got := cr.Status.Redistributed; got != "" {
+				t.Errorf("redistributed = %q, want it unrecorded", got)
+			}
+		})
 	}
+}
+
+func TestDistributeRecordsTheRedistributeTokenSoPendingDoesNotResend(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("DRAFT"), distributedJSON, documentJSON("PENDING")}}
+	e := connectTo(t, api)
+	fp := distributedDocumentSpec()
+	fp.Redistribute = testkit.Ptr("t1")
+	cr := newEnvelope(envelopeID, fp)
+	if _, err := e.Observe(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if got := cr.Status.Redistributed; got != "t1" {
+		t.Errorf("redistributed after distribute = %q, want t1", got)
+	}
+	got, err := e.Observe(t.Context(), cr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("observation = %+v, want %+v", got, want)
+	}
+	testkit.AssertReceived(t, api, getEnvelope, distributeRequest, getEnvelope)
 }

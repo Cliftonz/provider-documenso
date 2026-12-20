@@ -141,6 +141,10 @@ func TestEnvelopeValidation(t *testing.T) {
 			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "TEMPLATE", Redistribute: testkit.Ptr("r1")},
 			want:   "redistribute applies only to documents",
 		},
+		"empty-redistribute": {
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Redistribute: testkit.Ptr("")},
+			want:   "spec.forProvider.redistribute in body should be at least 1 chars long",
+		},
 		"redistribute-and-cancel": {
 			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Redistribute: testkit.Ptr("r1"), Cancel: testkit.Ptr(true)},
 			want:   "redistribute and cancel cannot both be set",

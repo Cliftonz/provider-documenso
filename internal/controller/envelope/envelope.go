@@ -202,6 +202,7 @@ func (e *external) distribute(ctx context.Context, cr *v1alpha1.Envelope) error 
 		return err
 	}
 	cr.Status.AtProvider.Status = "PENDING"
+	cr.Status.Redistributed = kit.Value(cr.Spec.ForProvider.Redistribute)
 	return nil
 }
 

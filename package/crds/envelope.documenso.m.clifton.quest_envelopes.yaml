@@ -281,6 +281,7 @@ spec:
                     description: Redistribute is a token; each new value resends a
                       pending document once to recipients who have not signed; nothing
                       is sent while the document is not PENDING.
+                    minLength: 1
                     type: string
                   template:
                     description: Template creates the document from a template envelope;
