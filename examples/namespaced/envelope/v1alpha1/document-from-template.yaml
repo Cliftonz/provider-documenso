@@ -95,7 +95,7 @@ metadata:
   name: example-template-copy
   namespace: default
   annotations:
-    meta.upbound.io/example-id: envelope/v1alpha1/document-from-template
+    meta.upbound.io/example-id: envelope/v1alpha1/envelope
     uptest.upbound.io/post-assert-hook: 'testhooks/document-from-template-api.sh'
     uptest.upbound.io/pre-delete-hook: 'testhooks/document-from-template-api.sh updated || exit 1'
     uptest.upbound.io/post-delete-hook: 'testhooks/document-from-template-api.sh deleted || exit 1'
