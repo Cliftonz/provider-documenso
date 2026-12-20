@@ -57,7 +57,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        fieldsUpToDate(cr) && !distributePending(cr) && !cancelPending(cr) && !redistributePending(cr),
+		ResourceUpToDate:        fieldsUpToDate(cr) && !actionPending(cr),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
 }
@@ -83,6 +83,10 @@ func fieldsUpToDate(cr *v1alpha1.Envelope) bool {
 	desired := cr.Spec.ForProvider
 	desired.Type, desired.FolderIDRef, desired.FolderIDSelector, desired.Distribute, desired.Template, desired.Cancel, desired.CancelReason, desired.Redistribute = "", nil, nil, nil, nil, nil, nil, nil
 	return kit.SameJSON(desired, remoteParameters(cr.Status.AtProvider))
+}
+
+func actionPending(cr *v1alpha1.Envelope) bool {
+	return distributePending(cr) || cancelPending(cr) || redistributePending(cr)
 }
 
 func redistributePending(cr *v1alpha1.Envelope) bool {

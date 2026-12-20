@@ -24,15 +24,20 @@ import (
 )
 
 const (
-	envelopeID   = "envelope_ctyebzxbbibooztr"
-	folderID     = "fld_templates"
-	ndaJSON      = `{"internalVersion":2,"type":"TEMPLATE","status":"DRAFT","source":"TEMPLATE","visibility":"MANAGER_AND_ABOVE","templateType":"PRIVATE","id":"envelope_ctyebzxbbibooztr","secondaryId":"template_2","externalId":"nda-v1","createdAt":"2026-11-21T17:14:11.742Z","updatedAt":"2026-11-21T17:14:11.742Z","completedAt":null,"deletedAt":null,"title":"Full NDA","authOptions":{"globalAccessAuth":["ACCOUNT"],"globalActionAuth":[]},"formValues":null,"publicTitle":"","publicDescription":"","userId":3,"teamId":3,"folderId":"fld_templates","templateId":null,"documentMeta":{"signingOrder":"SEQUENTIAL","distributionMethod":"NONE","id":"cmwqo3rfd0007pz2sr8xox0ew","subject":"Please sign","message":"Thanks","timezone":"Europe/Berlin","dateFormat":"dd/MM/yyyy","redirectUrl":"https://example.com/done","typedSignatureEnabled":false,"uploadSignatureEnabled":true,"drawSignatureEnabled":true,"allowDictateNextSigner":true,"language":"de","emailSettings":{"recipientSigningRequest":false,"recipientRemoved":true,"recipientSigned":true,"documentPending":true,"documentCompleted":true,"documentDeleted":true,"ownerDocumentCompleted":true,"ownerRecipientExpired":true,"ownerDocumentCreated":false},"emailId":null,"emailReplyTo":"legal@example.com","envelopeExpirationPeriod":{"unit":"month","amount":3}},"recipients":[],"fields":[],"contents":[],"envelopeItems":[],"directLink":null,"team":{"id":3,"url":"personal_yahlczcymbxfldlr"},"user":{"id":3,"name":"documenso-e2e","email":"admin@documenso-e2e.local"}}`
-	updatedJSON  = `{"internalVersion":2,"type":"TEMPLATE","status":"DRAFT","source":"TEMPLATE","visibility":"MANAGER_AND_ABOVE","templateType":"ORGANISATION","id":"envelope_ctyebzxbbibooztr","secondaryId":"template_2","externalId":"nda-v1","createdAt":"2026-11-21T17:14:11.742Z","updatedAt":"2026-11-21T17:14:12.889Z","completedAt":null,"deletedAt":null,"title":"Renamed NDA","authOptions":{"globalAccessAuth":[],"globalActionAuth":[]},"formValues":null,"publicTitle":"","publicDescription":"","userId":3,"teamId":3,"folderId":null}`
-	fullNDATitle = "Full NDA"
-	ndaTitle     = "NDA"
-	titleKey     = "title"
-	template     = "TEMPLATE"
-	document     = "DOCUMENT"
+	envelopeID      = "envelope_ctyebzxbbibooztr"
+	folderID        = "fld_templates"
+	ndaJSON         = `{"internalVersion":2,"type":"TEMPLATE","status":"DRAFT","source":"TEMPLATE","visibility":"MANAGER_AND_ABOVE","templateType":"PRIVATE","id":"envelope_ctyebzxbbibooztr","secondaryId":"template_2","externalId":"nda-v1","createdAt":"2026-11-21T17:14:11.742Z","updatedAt":"2026-11-21T17:14:11.742Z","completedAt":null,"deletedAt":null,"title":"Full NDA","authOptions":{"globalAccessAuth":["ACCOUNT"],"globalActionAuth":[]},"formValues":null,"publicTitle":"","publicDescription":"","userId":3,"teamId":3,"folderId":"fld_templates","templateId":null,"documentMeta":{"signingOrder":"SEQUENTIAL","distributionMethod":"NONE","id":"cmwqo3rfd0007pz2sr8xox0ew","subject":"Please sign","message":"Thanks","timezone":"Europe/Berlin","dateFormat":"dd/MM/yyyy","redirectUrl":"https://example.com/done","typedSignatureEnabled":false,"uploadSignatureEnabled":true,"drawSignatureEnabled":true,"allowDictateNextSigner":true,"language":"de","emailSettings":{"recipientSigningRequest":false,"recipientRemoved":true,"recipientSigned":true,"documentPending":true,"documentCompleted":true,"documentDeleted":true,"ownerDocumentCompleted":true,"ownerRecipientExpired":true,"ownerDocumentCreated":false},"emailId":null,"emailReplyTo":"legal@example.com","envelopeExpirationPeriod":{"unit":"month","amount":3}},"recipients":[],"fields":[],"contents":[],"envelopeItems":[],"directLink":null,"team":{"id":3,"url":"personal_yahlczcymbxfldlr"},"user":{"id":3,"name":"documenso-e2e","email":"admin@documenso-e2e.local"}}`
+	updatedJSON     = `{"internalVersion":2,"type":"TEMPLATE","status":"DRAFT","source":"TEMPLATE","visibility":"MANAGER_AND_ABOVE","templateType":"ORGANISATION","id":"envelope_ctyebzxbbibooztr","secondaryId":"template_2","externalId":"nda-v1","createdAt":"2026-11-21T17:14:11.742Z","updatedAt":"2026-11-21T17:14:12.889Z","completedAt":null,"deletedAt":null,"title":"Renamed NDA","authOptions":{"globalAccessAuth":[],"globalActionAuth":[]},"formValues":null,"publicTitle":"","publicDescription":"","userId":3,"teamId":3,"folderId":null}`
+	fullNDATitle    = "Full NDA"
+	ndaTitle        = "NDA"
+	titleKey        = "title"
+	template        = "TEMPLATE"
+	document        = "DOCUMENT"
+	createPath      = "/api/v2/envelope/create"
+	payloadField    = "payload"
+	typeField       = "type"
+	envelopeIDField = "envelopeId"
+	statusPending   = "PENDING"
 )
 
 func connectTo(t *testing.T, api *testkit.Server) *external {
@@ -296,11 +301,11 @@ func TestCreatePostsTemplatePayloadWithoutFilesAndSetsExternalName(t *testing.T)
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
 		Method:     http.MethodPost,
-		Path:       "/api/v2/envelope/create",
-		FormFields: []string{"payload"},
+		Path:       createPath,
+		FormFields: []string{payloadField},
 		Body: map[string]any{
 			titleKey:           fullNDATitle,
-			"type":             template,
+			typeField:          template,
 			"externalId":       "nda-v1",
 			"visibility":       "MANAGER_AND_ABOVE",
 			"globalAccessAuth": []any{"ACCOUNT"},
@@ -346,9 +351,9 @@ func TestCreateMinimalTemplateSendsOnlyTitleAndType(t *testing.T) {
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
 		Method:     http.MethodPost,
-		Path:       "/api/v2/envelope/create",
-		FormFields: []string{"payload"},
-		Body:       map[string]any{titleKey: ndaTitle, "type": template},
+		Path:       createPath,
+		FormFields: []string{payloadField},
+		Body:       map[string]any{titleKey: ndaTitle, typeField: template},
 	})
 }
 
@@ -359,9 +364,9 @@ func TestCreateDocumentSendsDocumentType(t *testing.T) {
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
 		Method:     http.MethodPost,
-		Path:       "/api/v2/envelope/create",
-		FormFields: []string{"payload"},
-		Body:       map[string]any{titleKey: ndaTitle, "type": document},
+		Path:       createPath,
+		FormFields: []string{payloadField},
+		Body:       map[string]any{titleKey: ndaTitle, typeField: document},
 	})
 }
 
@@ -386,7 +391,7 @@ func TestUpdatePostsManagedFieldsAndRefreshesObservation(t *testing.T) {
 		Method: http.MethodPost,
 		Path:   "/api/v2/envelope/update",
 		Body: map[string]any{
-			"envelopeId": envelopeID,
+			envelopeIDField: envelopeID,
 			"data": map[string]any{
 				titleKey:           fullNDATitle,
 				"externalId":       "nda-v1",
@@ -427,8 +432,8 @@ var titleOnlyUpdate = testkit.Request{
 	Method: http.MethodPost,
 	Path:   "/api/v2/envelope/update",
 	Body: map[string]any{
-		"envelopeId": envelopeID,
-		"data":       map[string]any{titleKey: ndaTitle, "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
+		envelopeIDField: envelopeID,
+		"data":          map[string]any{titleKey: ndaTitle, "globalAccessAuth": []any{}, "globalActionAuth": []any{}, "folderId": nil},
 	},
 }
 
@@ -470,7 +475,7 @@ func TestDeletePostsEnvelopeID(t *testing.T) {
 	if _, err := connectTo(t, api).Delete(t.Context(), newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle})); err != nil {
 		t.Fatal(err)
 	}
-	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/delete", Body: map[string]any{"envelopeId": envelopeID}})
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/delete", Body: map[string]any{envelopeIDField: envelopeID}})
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
@@ -490,7 +495,7 @@ func TestDeleteServerErrorIsAnError(t *testing.T) {
 
 const distributedJSON = `{}`
 
-var distributeRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/distribute", Body: map[string]any{"envelopeId": envelopeID}}
+var distributeRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/distribute", Body: map[string]any{envelopeIDField: envelopeID}}
 
 func documentJSON(status string) string {
 	return strings.NewReplacer(`"type":"TEMPLATE"`, `"type":"DOCUMENT"`, `"status":"DRAFT"`, `"status":"`+status+`"`).Replace(ndaJSON)
@@ -517,7 +522,7 @@ func TestObserveDraftDocumentToDistributeIsNotUpToDate(t *testing.T) {
 }
 
 func TestObservePendingDocumentToDistributeIsUpToDate(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("PENDING")}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON(statusPending)}}
 	got, err := connectTo(t, api).Observe(t.Context(), newEnvelope(envelopeID, distributedDocumentSpec()))
 	if err != nil {
 		t.Fatal(err)
@@ -536,9 +541,9 @@ func TestCreateDocumentNeverSendsDistribute(t *testing.T) {
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
 		Method:     http.MethodPost,
-		Path:       "/api/v2/envelope/create",
-		FormFields: []string{"payload"},
-		Body:       map[string]any{titleKey: ndaTitle, "type": document},
+		Path:       createPath,
+		FormFields: []string{payloadField},
+		Body:       map[string]any{titleKey: ndaTitle, typeField: document},
 	})
 }
 
@@ -555,7 +560,7 @@ func TestUpdateDistributesOnceAfterTheRegularUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	testkit.AssertReceived(t, api, titleOnlyUpdate, distributeRequest)
-	if s := cr.Status.AtProvider.Status; s != "PENDING" {
+	if s := cr.Status.AtProvider.Status; s != statusPending {
 		t.Errorf("status = %q, want PENDING", s)
 	}
 }
@@ -575,7 +580,7 @@ func TestUpdateDistributesAloneWhenNothingElseChanged(t *testing.T) {
 
 func TestUpdateDoesNotDistribute(t *testing.T) {
 	cases := map[string]*v1alpha1.Envelope{
-		"AlreadyPending":  draftDocument(testkit.Ptr(true), "PENDING"),
+		"AlreadyPending":  draftDocument(testkit.Ptr(true), statusPending),
 		"DistributeUnset": draftDocument(nil, "DRAFT"),
 		"DistributeFalse": draftDocument(testkit.Ptr(false), "DRAFT"),
 	}
@@ -629,7 +634,7 @@ func templateCopySpec(distribute *bool) v1alpha1.EnvelopeParameters {
 }
 
 func useRequest(body map[string]any) testkit.Request {
-	return testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/use", FormFields: []string{"payload"}, Body: body}
+	return testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/use", FormFields: []string{payloadField}, Body: body}
 }
 
 var templateRecipientsJSON = []any{map[string]any{"id": float64(7), "email": "signer@example.com", "name": "Signer"}}
@@ -644,7 +649,7 @@ func TestCreateFromTemplatePostsUsePayloadAndSetsExternalName(t *testing.T) {
 		t.Errorf("external-name = %q, want %q", got, envelopeID)
 	}
 	testkit.AssertReceived(t, api, useRequest(map[string]any{
-		"envelopeId":         templateEnvelopeID,
+		envelopeIDField:      templateEnvelopeID,
 		"recipients":         templateRecipientsJSON,
 		"distributeDocument": true,
 	}))
@@ -656,8 +661,8 @@ func TestCreateFromTemplateWithoutDistributeOmitsDistributeDocument(t *testing.T
 		t.Fatal(err)
 	}
 	testkit.AssertReceived(t, api, useRequest(map[string]any{
-		"envelopeId": templateEnvelopeID,
-		"recipients": templateRecipientsJSON,
+		envelopeIDField: templateEnvelopeID,
+		"recipients":    templateRecipientsJSON,
 	}))
 }
 
@@ -697,10 +702,10 @@ func TestCreateFromTemplateSendsExternalIDFolderAndSigningOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	testkit.AssertReceived(t, api, useRequest(map[string]any{
-		"envelopeId": templateEnvelopeID,
-		"externalId": "nda-v1",
-		"folderId":   folderID,
-		"recipients": []any{map[string]any{"id": float64(7), "email": "signer@example.com", "name": "Signer", "signingOrder": float64(2)}},
+		envelopeIDField: templateEnvelopeID,
+		"externalId":    "nda-v1",
+		"folderId":      folderID,
+		"recipients":    []any{map[string]any{"id": float64(7), "email": "signer@example.com", "name": "Signer", "signingOrder": float64(2)}},
 	}))
 }
 
@@ -721,7 +726,7 @@ func withTemplateID(remote string) string {
 }
 
 func TestPendingTemplateCopyToDistributeIsNotSentAgain(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{withTemplateID(documentJSON("PENDING"))}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{withTemplateID(documentJSON(statusPending))}}
 	e := connectTo(t, api)
 	fp := distributedDocumentSpec()
 	fp.Template = templateCopySpec(nil).Template
@@ -771,7 +776,7 @@ func TestTemplateCopyWithoutFolderMovesToRoot(t *testing.T) {
 
 const cancelReason = "Superseded by v2"
 
-var cancelRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/cancel", Body: map[string]any{"envelopeId": envelopeID, "reason": cancelReason}}
+var cancelRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/cancel", Body: map[string]any{envelopeIDField: envelopeID, "reason": cancelReason}}
 
 func cancelledDocumentSpec() v1alpha1.EnvelopeParameters {
 	fp := ndaSpec()
@@ -784,9 +789,9 @@ func cancelledDocumentSpec() v1alpha1.EnvelopeParameters {
 
 func TestObserveDocumentToCancel(t *testing.T) {
 	cases := map[string]bool{
-		"PENDING":   false,
-		"CANCELLED": true,
-		"DRAFT":     true,
+		statusPending: false,
+		"CANCELLED":   true,
+		"DRAFT":       true,
 	}
 	for status, upToDate := range cases {
 		t.Run(status, func(t *testing.T) {
@@ -811,9 +816,9 @@ func TestCreateDocumentNeverSendsCancel(t *testing.T) {
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
 		Method:     http.MethodPost,
-		Path:       "/api/v2/envelope/create",
-		FormFields: []string{"payload"},
-		Body:       map[string]any{titleKey: ndaTitle, "type": document},
+		Path:       createPath,
+		FormFields: []string{payloadField},
+		Body:       map[string]any{titleKey: ndaTitle, typeField: document},
 	})
 }
 
@@ -825,7 +830,7 @@ func documentWithStatus(cancel *bool, reason *string, status string) *v1alpha1.E
 
 func TestUpdateCancelsOnceAfterTheRegularUpdate(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, `{"success":true}`}}
-	cr := documentWithStatus(testkit.Ptr(true), testkit.Ptr(cancelReason), "PENDING")
+	cr := documentWithStatus(testkit.Ptr(true), testkit.Ptr(cancelReason), statusPending)
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -837,17 +842,17 @@ func TestUpdateCancelsOnceAfterTheRegularUpdate(t *testing.T) {
 
 func TestUpdateCancelsWithoutReason(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, `{"success":true}`}}
-	if _, err := connectTo(t, api).Update(t.Context(), documentWithStatus(testkit.Ptr(true), nil, "PENDING")); err != nil {
+	if _, err := connectTo(t, api).Update(t.Context(), documentWithStatus(testkit.Ptr(true), nil, statusPending)); err != nil {
 		t.Fatal(err)
 	}
-	testkit.AssertReceived(t, api, titleOnlyUpdate, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/cancel", Body: map[string]any{"envelopeId": envelopeID}})
+	testkit.AssertReceived(t, api, titleOnlyUpdate, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/cancel", Body: map[string]any{envelopeIDField: envelopeID}})
 }
 
 func TestUpdateDoesNotCancel(t *testing.T) {
 	cases := map[string]*v1alpha1.Envelope{
 		"AlreadyCancelled": documentWithStatus(testkit.Ptr(true), nil, "CANCELLED"),
-		"CancelUnset":      documentWithStatus(nil, nil, "PENDING"),
-		"CancelFalse":      documentWithStatus(testkit.Ptr(false), nil, "PENDING"),
+		"CancelUnset":      documentWithStatus(nil, nil, statusPending),
+		"CancelFalse":      documentWithStatus(testkit.Ptr(false), nil, statusPending),
 	}
 	for name, cr := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -861,7 +866,7 @@ func TestUpdateDoesNotCancel(t *testing.T) {
 }
 
 func TestUpdateCancelRejectedIsAnError(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("PENDING"), `{"message":"Envelope cannot be cancelled"}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON(statusPending), `{"message":"Envelope cannot be cancelled"}`}}
 	e := connectTo(t, api)
 	cr := newEnvelope(envelopeID, cancelledDocumentSpec())
 	if _, err := e.Observe(t.Context(), cr); err != nil {
@@ -872,7 +877,7 @@ func TestUpdateCancelRejectedIsAnError(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
 	}
-	if s := cr.Status.AtProvider.Status; s != "PENDING" {
+	if s := cr.Status.AtProvider.Status; s != statusPending {
 		t.Errorf("status = %q, want PENDING", s)
 	}
 	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}, cancelRequest)
@@ -880,7 +885,7 @@ func TestUpdateCancelRejectedIsAnError(t *testing.T) {
 
 func TestUpdateRejectedSkipsCancel(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusBadRequest, Responses: []string{`{"message":"invalid"}`}}
-	_, err := connectTo(t, api).Update(t.Context(), documentWithStatus(testkit.Ptr(true), nil, "PENDING"))
+	_, err := connectTo(t, api).Update(t.Context(), documentWithStatus(testkit.Ptr(true), nil, statusPending))
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
 	}
@@ -890,14 +895,14 @@ func TestUpdateRejectedSkipsCancel(t *testing.T) {
 const redistributeToken = "reminder-1"
 
 func pendingWithRecipients(recipients string) string {
-	return strings.Replace(documentJSON("PENDING"), `"recipients":[]`, `"recipients":`+recipients, 1)
+	return strings.Replace(documentJSON(statusPending), `"recipients":[]`, `"recipients":`+recipients, 1)
 }
 
 var (
 	getEnvelope         = testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}
 	mixedRecipients     = `[{"id":7,"signingStatus":"NOT_SIGNED"},{"id":8,"signingStatus":"SIGNED"},{"id":9,"signingStatus":"NOT_SIGNED"}]`
 	redistributedJSON   = `{"success":true,"id":"` + envelopeID + `","recipients":[]}`
-	redistributeRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/redistribute", Body: map[string]any{"envelopeId": envelopeID, "recipients": []any{7.0, 9.0}}}
+	redistributeRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/redistribute", Body: map[string]any{envelopeIDField: envelopeID, "recipients": []any{7.0, 9.0}}}
 )
 
 func redistributedDocument(token *string, recorded, status string) *v1alpha1.Envelope {
@@ -913,8 +918,8 @@ func TestObserveDocumentToRedistribute(t *testing.T) {
 		recorded string
 		upToDate bool
 	}{
-		"PendingWithNewToken":      {status: "PENDING", upToDate: false},
-		"PendingWithRecordedToken": {status: "PENDING", recorded: redistributeToken, upToDate: true},
+		"PendingWithNewToken":      {status: statusPending, upToDate: false},
+		"PendingWithRecordedToken": {status: statusPending, recorded: redistributeToken, upToDate: true},
 		"DraftWithNewToken":        {status: "DRAFT", upToDate: true},
 	}
 	for name, tc := range cases {
@@ -946,15 +951,15 @@ func TestCreateDocumentNeverSendsRedistribute(t *testing.T) {
 	}
 	testkit.AssertReceived(t, api, testkit.Request{
 		Method:     http.MethodPost,
-		Path:       "/api/v2/envelope/create",
-		FormFields: []string{"payload"},
-		Body:       map[string]any{titleKey: ndaTitle, "type": document},
+		Path:       createPath,
+		FormFields: []string{payloadField},
+		Body:       map[string]any{titleKey: ndaTitle, typeField: document},
 	})
 }
 
 func TestUpdateRedistributesOnceToRecipientsWhoHaveNotSigned(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, pendingWithRecipients(mixedRecipients), redistributedJSON}}
-	cr := redistributedDocument(testkit.Ptr(redistributeToken), "", "PENDING")
+	cr := redistributedDocument(testkit.Ptr(redistributeToken), "", statusPending)
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -967,7 +972,7 @@ func TestUpdateRedistributesOnceToRecipientsWhoHaveNotSigned(t *testing.T) {
 func TestUpdateWithEveryRecipientSignedRecordsTheTokenWithoutRedistributing(t *testing.T) {
 	signed := `[{"id":7,"signingStatus":"SIGNED"},{"id":8,"signingStatus":"SIGNED"}]`
 	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, pendingWithRecipients(signed)}}
-	cr := redistributedDocument(testkit.Ptr(redistributeToken), "", "PENDING")
+	cr := redistributedDocument(testkit.Ptr(redistributeToken), "", statusPending)
 	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -979,8 +984,8 @@ func TestUpdateWithEveryRecipientSignedRecordsTheTokenWithoutRedistributing(t *t
 
 func TestUpdateDoesNotRedistribute(t *testing.T) {
 	cases := map[string]*v1alpha1.Envelope{
-		"TokenRecorded":     redistributedDocument(testkit.Ptr(redistributeToken), redistributeToken, "PENDING"),
-		"RedistributeUnset": redistributedDocument(nil, "", "PENDING"),
+		"TokenRecorded":     redistributedDocument(testkit.Ptr(redistributeToken), redistributeToken, statusPending),
+		"RedistributeUnset": redistributedDocument(nil, "", statusPending),
 		"NotPending":        redistributedDocument(testkit.Ptr(redistributeToken), "", "DRAFT"),
 	}
 	for name, cr := range cases {
@@ -1037,7 +1042,7 @@ func TestUpdateRedistributeFailures(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			e, paths := connectFailingAt(t, tc.failingPath, tc.status)
-			cr := redistributedDocument(testkit.Ptr(redistributeToken), "", "PENDING")
+			cr := redistributedDocument(testkit.Ptr(redistributeToken), "", statusPending)
 			_, err := e.Update(t.Context(), cr)
 			if err == nil || !strings.Contains(err.Error(), fmt.Sprint(tc.status)) {
 				t.Errorf("error = %v, want an error reporting HTTP %d", err, tc.status)
@@ -1053,7 +1058,7 @@ func TestUpdateRedistributeFailures(t *testing.T) {
 }
 
 func TestDistributeRecordsTheRedistributeTokenSoPendingDoesNotResend(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("DRAFT"), distributedJSON, documentJSON("PENDING")}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON("DRAFT"), distributedJSON, documentJSON(statusPending)}}
 	e := connectTo(t, api)
 	fp := distributedDocumentSpec()
 	fp.Redistribute = testkit.Ptr("t1")
