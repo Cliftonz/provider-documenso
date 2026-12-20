@@ -18,6 +18,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
+	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
+
 	"github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1"
 	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
@@ -131,6 +133,10 @@ func TestEnvelopeValidation(t *testing.T) {
 			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "TEMPLATE", Template: &v1alpha1.EnvelopeTemplate{ID: testkit.Ptr("env_tpl")}},
 			want:   "template applies only to documents",
 		},
+		"template-without-id-ref-or-selector": {
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Template: &v1alpha1.EnvelopeTemplate{}},
+			want:   "one of id, idRef or idSelector is required",
+		},
 	}
 	for name, tc := range rejected {
 		t.Run(name, func(t *testing.T) {
@@ -183,14 +189,32 @@ func TestEnvelopeValidation(t *testing.T) {
 		}
 	})
 
-	t.Run("template is immutable", func(t *testing.T) {
-		e := envelope("immutable-template", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Template: &v1alpha1.EnvelopeTemplate{ID: testkit.Ptr("env_tpl")}})
+	t.Run("template.id is filled once by the resolver and fixed afterwards", func(t *testing.T) {
+		e := envelope("resolved-template", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Template: &v1alpha1.EnvelopeTemplate{IDRef: &xpv2.NamespacedReference{Name: "nda-template"}}})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Fatalf("create with idRef only: error = %v, want none", err)
+		}
+		e.Spec.ForProvider.Template.ID = testkit.Ptr("env_tpl")
+		if err := kube.Update(t.Context(), e); err != nil {
+			t.Fatalf("update adding the resolved id: error = %v, want none", err)
+		}
+		e.Spec.ForProvider.Template.ID = testkit.Ptr("env_other")
+		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "id is immutable") {
+			t.Errorf("update changing id: error = %v, want it to contain %q", err, "id is immutable")
+		}
+	})
+
+	t.Run("template recipients are immutable", func(t *testing.T) {
+		e := envelope("immutable-recipients", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Template: &v1alpha1.EnvelopeTemplate{
+			ID:         testkit.Ptr("env_tpl"),
+			Recipients: []v1alpha1.TemplateRecipient{{ID: 7, Email: "signer@example.com"}},
+		}})
 		if err := kube.Create(t.Context(), e); err != nil {
 			t.Fatal(err)
 		}
-		e.Spec.ForProvider.Template.ID = testkit.Ptr("env_other")
-		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "template is immutable") {
-			t.Errorf("update error = %v, want it to contain %q", err, "template is immutable")
+		e.Spec.ForProvider.Template.Recipients[0].Email = "other@example.com"
+		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "recipients are immutable") {
+			t.Errorf("update error = %v, want it to contain %q", err, "recipients are immutable")
 		}
 	})
 
@@ -200,8 +224,8 @@ func TestEnvelopeValidation(t *testing.T) {
 			t.Fatal(err)
 		}
 		e.Spec.ForProvider.Template = &v1alpha1.EnvelopeTemplate{ID: testkit.Ptr("env_tpl")}
-		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "template is immutable") {
-			t.Errorf("update error = %v, want it to contain %q", err, "template is immutable")
+		if err := kube.Update(t.Context(), e); err == nil || !strings.Contains(err.Error(), "template cannot be added or removed") {
+			t.Errorf("update error = %v, want it to contain %q", err, "template cannot be added or removed")
 		}
 	})
 

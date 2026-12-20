@@ -380,6 +380,14 @@ spec:
                           type: object
                         type: array
                     type: object
+                    x-kubernetes-validations:
+                    - message: one of id, idRef or idSelector is required
+                      rule: has(self.id) || has(self.idRef) || has(self.idSelector)
+                    - message: id is immutable
+                      rule: '!has(oldSelf.id) || (has(self.id) && self.id == oldSelf.id)'
+                    - message: recipients are immutable
+                      rule: has(self.recipients) == has(oldSelf.recipients) && (!has(self.recipients)
+                        || self.recipients == oldSelf.recipients)
                   templateType:
                     description: TemplateType is applied after creation and late-initialized
                       from the remote envelope when omitted.
@@ -419,9 +427,8 @@ spec:
                   rule: self.type != 'TEMPLATE' || !has(self.distribute) || !self.distribute
                 - message: template applies only to documents
                   rule: self.type == 'DOCUMENT' || !has(self.template)
-                - message: template is immutable
-                  rule: has(self.template) == has(oldSelf.template) && (!has(self.template)
-                    || self.template == oldSelf.template)
+                - message: template cannot be added or removed
+                  rule: has(self.template) == has(oldSelf.template)
               managementPolicies:
                 default:
                 - '*'

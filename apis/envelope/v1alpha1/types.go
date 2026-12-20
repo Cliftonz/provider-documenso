@@ -13,7 +13,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="self.type != 'DOCUMENT' || !has(self.templateType)",message="templateType applies only to templates"
 // +kubebuilder:validation:XValidation:rule="self.type != 'TEMPLATE' || !has(self.distribute) || !self.distribute",message="distribute applies only to documents"
 // +kubebuilder:validation:XValidation:rule="self.type == 'DOCUMENT' || !has(self.template)",message="template applies only to documents"
-// +kubebuilder:validation:XValidation:rule="has(self.template) == has(oldSelf.template) && (!has(self.template) || self.template == oldSelf.template)",message="template is immutable"
+// +kubebuilder:validation:XValidation:rule="has(self.template) == has(oldSelf.template)",message="template cannot be added or removed"
 type EnvelopeParameters struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
@@ -74,6 +74,9 @@ type EnvelopeParameters struct {
 	Template *EnvelopeTemplate `json:"template,omitempty"`
 }
 
+// +kubebuilder:validation:XValidation:rule="has(self.id) || has(self.idRef) || has(self.idSelector)",message="one of id, idRef or idSelector is required"
+// +kubebuilder:validation:XValidation:rule="!has(oldSelf.id) || (has(self.id) && self.id == oldSelf.id)",message="id is immutable"
+// +kubebuilder:validation:XValidation:rule="has(self.recipients) == has(oldSelf.recipients) && (!has(self.recipients) || self.recipients == oldSelf.recipients)",message="recipients are immutable"
 type EnvelopeTemplate struct {
 	// ID is the id of the template envelope to create the document from.
 	// +crossplane:generate:reference:type=Envelope
