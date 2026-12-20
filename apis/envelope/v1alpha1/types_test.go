@@ -141,6 +141,14 @@ func TestEnvelopeValidation(t *testing.T) {
 			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Cancel: testkit.Ptr(true), Distribute: testkit.Ptr(true)},
 			want:   "cancel and distribute cannot both be set",
 		},
+		"redistribute-on-template": {
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "TEMPLATE", Redistribute: testkit.Ptr("r1")},
+			want:   "redistribute applies only to documents",
+		},
+		"redistribute-and-cancel": {
+			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Redistribute: testkit.Ptr("r1"), Cancel: testkit.Ptr(true)},
+			want:   "redistribute and cancel cannot both be set",
+		},
 		"cancel-reason-without-cancel": {
 			params: v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", CancelReason: testkit.Ptr("Superseded")},
 			want:   "cancelReason requires cancel",
@@ -208,6 +216,13 @@ func TestEnvelopeValidation(t *testing.T) {
 
 	t.Run("a document with cancel and cancelReason is accepted", func(t *testing.T) {
 		e := envelope("cancelled-document", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Cancel: testkit.Ptr(true), CancelReason: testkit.Ptr("Superseded")})
+		if err := kube.Create(t.Context(), e); err != nil {
+			t.Errorf("create error = %v, want none", err)
+		}
+	})
+
+	t.Run("a document with redistribute is accepted", func(t *testing.T) {
+		e := envelope("redistributed-document", v1alpha1.EnvelopeParameters{Title: "NDA", Type: "DOCUMENT", Redistribute: testkit.Ptr("r1")})
 		if err := kube.Create(t.Context(), e); err != nil {
 			t.Errorf("create error = %v, want none", err)
 		}

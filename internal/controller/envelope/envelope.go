@@ -57,7 +57,7 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.Envelope) (managed.
 	cr.SetConditions(xpv2.Available())
 	return managed.ExternalObservation{
 		ResourceExists:          true,
-		ResourceUpToDate:        fieldsUpToDate(cr) && !distributePending(cr) && !cancelPending(cr),
+		ResourceUpToDate:        fieldsUpToDate(cr) && !distributePending(cr) && !cancelPending(cr) && !redistributePending(cr),
 		ResourceLateInitialized: lateInitialized,
 	}, nil
 }
@@ -81,8 +81,13 @@ func remoteParameters(o v1alpha1.EnvelopeObservation) v1alpha1.EnvelopeParameter
 
 func fieldsUpToDate(cr *v1alpha1.Envelope) bool {
 	desired := cr.Spec.ForProvider
-	desired.Type, desired.FolderIDRef, desired.FolderIDSelector, desired.Distribute, desired.Template, desired.Cancel, desired.CancelReason = "", nil, nil, nil, nil, nil, nil
+	desired.Type, desired.FolderIDRef, desired.FolderIDSelector, desired.Distribute, desired.Template, desired.Cancel, desired.CancelReason, desired.Redistribute = "", nil, nil, nil, nil, nil, nil, nil
 	return kit.SameJSON(desired, remoteParameters(cr.Status.AtProvider))
+}
+
+func redistributePending(cr *v1alpha1.Envelope) bool {
+	token := cr.Spec.ForProvider.Redistribute
+	return token != nil && *token != cr.Status.Redistributed && cr.Status.AtProvider.Status == "PENDING"
 }
 
 func distributePending(cr *v1alpha1.Envelope) bool {
@@ -109,7 +114,7 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.Envelope) (managed.E
 		return managed.ExternalCreation{}, e.createFromTemplate(ctx, cr)
 	}
 	p := cr.Spec.ForProvider
-	p.FolderIDRef, p.FolderIDSelector, p.TemplateType, p.Distribute, p.Cancel, p.CancelReason = nil, nil, nil, nil, nil, nil
+	p.FolderIDRef, p.FolderIDSelector, p.TemplateType, p.Distribute, p.Cancel, p.CancelReason, p.Redistribute = nil, nil, nil, nil, nil, nil, nil
 	payload := kit.MustJSON(p)
 	contentType, body := mustMultipartPayload(payload)
 	resp, err := e.client.EnvelopeCreateWithBodyWithResponse(ctx, contentType, body)
@@ -169,6 +174,7 @@ type dataWithNullFolderAndEmptyAuth struct {
 func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.ExternalUpdate, error) {
 	sendPending := distributePending(cr)
 	sendCancel := cancelPending(cr)
+	sendRedistribute := redistributePending(cr)
 	if !fieldsUpToDate(cr) {
 		if err := e.updateFields(ctx, cr); err != nil {
 			return managed.ExternalUpdate{}, err
@@ -179,6 +185,9 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.Envelope) (managed.E
 	}
 	if sendCancel {
 		return managed.ExternalUpdate{}, e.cancel(ctx, cr)
+	}
+	if sendRedistribute {
+		return managed.ExternalUpdate{}, e.redistribute(ctx, cr)
 	}
 	return managed.ExternalUpdate{}, nil
 }
@@ -209,10 +218,57 @@ func (e *external) cancel(ctx context.Context, cr *v1alpha1.Envelope) error {
 	return nil
 }
 
+func (e *external) redistribute(ctx context.Context, cr *v1alpha1.Envelope) error {
+	id := meta.GetExternalName(cr)
+	unsigned, err := e.notSignedRecipients(ctx, id)
+	if err != nil {
+		return err
+	}
+	if len(unsigned) > 0 {
+		resp, err := e.client.EnvelopeRedistributeWithResponse(ctx, documenso.EnvelopeRedistributeJSONRequestBody{EnvelopeId: id, Recipients: unsigned})
+		if err != nil {
+			return err
+		}
+		if err := kit.CheckStatus(fmt.Sprintf("redistribute envelope %q", id), resp); err != nil {
+			return err
+		}
+	}
+	cr.Status.Redistributed = *cr.Spec.ForProvider.Redistribute
+	return nil
+}
+
+type envelopeRecipients struct {
+	Recipients []struct {
+		ID            float32 `json:"id"`
+		SigningStatus string  `json:"signingStatus"`
+	} `json:"recipients"`
+}
+
+func (e *external) notSignedRecipients(ctx context.Context, id string) ([]float32, error) {
+	resp, err := e.client.EnvelopeGetWithResponse(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := kit.CheckStatus(fmt.Sprintf("get envelope %q", id), resp); err != nil {
+		return nil, err
+	}
+	var envelope envelopeRecipients
+	if err := json.Unmarshal(resp.Body, &envelope); err != nil {
+		return nil, err
+	}
+	var unsigned []float32
+	for _, r := range envelope.Recipients {
+		if r.SigningStatus == "NOT_SIGNED" {
+			unsigned = append(unsigned, r.ID)
+		}
+	}
+	return unsigned, nil
+}
+
 func (e *external) updateFields(ctx context.Context, cr *v1alpha1.Envelope) error {
 	id := meta.GetExternalName(cr)
 	data := cr.Spec.ForProvider
-	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta, data.Distribute, data.Template, data.Cancel, data.CancelReason = "", nil, nil, nil, nil, nil, nil, nil
+	data.Type, data.FolderIDRef, data.FolderIDSelector, data.Meta, data.Distribute, data.Template, data.Cancel, data.CancelReason, data.Redistribute = "", nil, nil, nil, nil, nil, nil, nil, nil
 	body := kit.MustJSON(struct {
 		EnvelopeID string                         `json:"envelopeId"`
 		Data       dataWithNullFolderAndEmptyAuth `json:"data"`

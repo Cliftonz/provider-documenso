@@ -48,7 +48,7 @@ SPDX-License-Identifier: Apache-2.0
 29. v0.1.0 is tagged from main with generated release notes; publishing uses the Upbound secrets.
 30. Envelope.type is optional, defaults to TEMPLATE and is immutable; templateType is rejected on documents.
 31. Documents are created blank, like templates; PDFs, recipients and fields come from the child kinds. /envelope/use is deferred. (Superseded by 38.)
-32. Distribute is one-shot, with no cancel or redistribute; the document e2e example distributes. (Superseded by 39.)
+32. Distribute is one-shot, with no cancel or redistribute; the document e2e example distributes. (Superseded by 39 and 40.)
 33. EnvelopeField fieldMeta props are restricted per field type by CEL rules.
 34. EnvelopeField fieldMeta late-initialization is filtered by the allowed fieldMeta table.
 
@@ -62,3 +62,4 @@ SPDX-License-Identifier: Apache-2.0
 
 38. Envelope.spec.template creates a DOCUMENT from a template through /envelope/use, mapping template recipients by id to email, name and signingOrder; the block cannot be added or removed; id is fixed once set; recipients are fixed from creation. (Supersedes 31.)
 39. Envelope.spec.cancel cancels a PENDING document once through /envelope/cancel with the optional spec.cancelReason; outside PENDING it does nothing; cancel and distribute are mutually exclusive. (Supersedes 32 for cancel.)
+40. Envelope.spec.redistribute is a token; each new value resends a PENDING document once to every recipient with signingStatus NOT_SIGNED through /envelope/redistribute, recorded in status.redistributed by Update; outside PENDING it does nothing; redistribute and cancel are mutually exclusive. (Supersedes 32 for redistribute.)

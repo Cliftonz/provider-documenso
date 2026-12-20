@@ -17,6 +17,8 @@ import (
 // +kubebuilder:validation:XValidation:rule="self.type != 'TEMPLATE' || !has(self.cancel) || !self.cancel",message="cancel applies only to documents"
 // +kubebuilder:validation:XValidation:rule="!has(self.cancel) || !self.cancel || !has(self.distribute) || !self.distribute",message="cancel and distribute cannot both be set"
 // +kubebuilder:validation:XValidation:rule="!has(self.cancelReason) || (has(self.cancel) && self.cancel)",message="cancelReason requires cancel"
+// +kubebuilder:validation:XValidation:rule="self.type != 'TEMPLATE' || !has(self.redistribute)",message="redistribute applies only to documents"
+// +kubebuilder:validation:XValidation:rule="!has(self.redistribute) || !has(self.cancel) || !self.cancel",message="redistribute and cancel cannot both be set"
 type EnvelopeParameters struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
@@ -83,6 +85,10 @@ type EnvelopeParameters struct {
 	// CancelReason is sent with the cancellation.
 	// +optional
 	CancelReason *string `json:"cancelReason,omitempty"`
+
+	// Redistribute is a token; each new value resends a pending document once to recipients who have not signed; nothing is sent while the document is not PENDING.
+	// +optional
+	Redistribute *string `json:"redistribute,omitempty"`
 }
 
 // +kubebuilder:validation:XValidation:rule="has(self.id) || has(self.idRef) || has(self.idSelector)",message="one of id, idRef or idSelector is required"
@@ -252,6 +258,7 @@ type EnvelopeSpec struct {
 type EnvelopeStatus struct {
 	xpv2.ManagedResourceStatus `json:",inline"`
 	AtProvider                 EnvelopeObservation `json:"atProvider,omitempty"`
+	Redistributed              string              `json:"redistributed,omitempty"`
 }
 
 // +kubebuilder:object:root=true

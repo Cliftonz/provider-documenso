@@ -5,7 +5,9 @@
 package envelope
 
 import (
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
@@ -16,6 +18,7 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 
 	"github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1"
+	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
 	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
@@ -869,4 +872,145 @@ func TestUpdateCancelRejectedIsAnError(t *testing.T) {
 		t.Errorf("error = %v, want an error reporting HTTP 400", err)
 	}
 	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}, cancelRequest)
+}
+
+const redistributeToken = "reminder-1"
+
+func pendingWithRecipients(recipients string) string {
+	return strings.Replace(documentJSON("PENDING"), `"recipients":[]`, `"recipients":`+recipients, 1)
+}
+
+var (
+	getEnvelope         = testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}
+	mixedRecipients     = `[{"id":7,"signingStatus":"NOT_SIGNED"},{"id":8,"signingStatus":"SIGNED"},{"id":9,"signingStatus":"NOT_SIGNED"}]`
+	redistributedJSON   = `{"success":true,"id":"` + envelopeID + `","recipients":[]}`
+	redistributeRequest = testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/redistribute", Body: map[string]any{"envelopeId": envelopeID, "recipients": []any{7.0, 9.0}}}
+)
+
+func redistributedDocument(token *string, recorded, status string) *v1alpha1.Envelope {
+	cr := newEnvelope(envelopeID, v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document, Redistribute: token})
+	cr.Status.AtProvider.Status = status
+	cr.Status.Redistributed = recorded
+	return cr
+}
+
+func TestObserveDocumentToRedistribute(t *testing.T) {
+	cases := map[string]struct {
+		status   string
+		recorded string
+		upToDate bool
+	}{
+		"PendingWithNewToken":      {status: "PENDING", upToDate: false},
+		"PendingWithRecordedToken": {status: "PENDING", recorded: redistributeToken, upToDate: true},
+		"DraftWithNewToken":        {status: "DRAFT", upToDate: true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{documentJSON(tc.status)}}
+			fp := ndaSpec()
+			fp.Type = document
+			fp.TemplateType = nil
+			fp.Redistribute = testkit.Ptr(redistributeToken)
+			cr := newEnvelope(envelopeID, fp)
+			cr.Status.Redistributed = tc.recorded
+			got, err := connectTo(t, api).Observe(t.Context(), cr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: tc.upToDate}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("observation = %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestCreateDocumentNeverSendsRedistribute(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"` + envelopeID + `"}`}}
+	cr := newEnvelope("", v1alpha1.EnvelopeParameters{Title: ndaTitle, Type: document, Redistribute: testkit.Ptr(redistributeToken)})
+	if _, err := connectTo(t, api).Create(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{
+		Method:     http.MethodPost,
+		Path:       "/api/v2/envelope/create",
+		FormFields: []string{"payload"},
+		Body:       map[string]any{titleKey: ndaTitle, "type": document},
+	})
+}
+
+func TestUpdateRedistributesOnceToRecipientsWhoHaveNotSigned(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, pendingWithRecipients(mixedRecipients), redistributedJSON}}
+	cr := redistributedDocument(testkit.Ptr(redistributeToken), "", "PENDING")
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, titleOnlyUpdate, getEnvelope, redistributeRequest)
+	if got := cr.Status.Redistributed; got != redistributeToken {
+		t.Errorf("redistributed = %q, want %q", got, redistributeToken)
+	}
+}
+
+func TestUpdateWithEveryRecipientSignedRecordsTheTokenWithoutRedistributing(t *testing.T) {
+	signed := `[{"id":7,"signingStatus":"SIGNED"},{"id":8,"signingStatus":"SIGNED"}]`
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON, pendingWithRecipients(signed)}}
+	cr := redistributedDocument(testkit.Ptr(redistributeToken), "", "PENDING")
+	if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, titleOnlyUpdate, getEnvelope)
+	if got := cr.Status.Redistributed; got != redistributeToken {
+		t.Errorf("redistributed = %q, want %q", got, redistributeToken)
+	}
+}
+
+func TestUpdateDoesNotRedistribute(t *testing.T) {
+	cases := map[string]*v1alpha1.Envelope{
+		"TokenRecorded":     redistributedDocument(testkit.Ptr(redistributeToken), redistributeToken, "PENDING"),
+		"RedistributeUnset": redistributedDocument(nil, "", "PENDING"),
+		"NotPending":        redistributedDocument(testkit.Ptr(redistributeToken), "", "DRAFT"),
+	}
+	for name, cr := range cases {
+		t.Run(name, func(t *testing.T) {
+			recorded := cr.Status.Redistributed
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{updatedJSON}}
+			if _, err := connectTo(t, api).Update(t.Context(), cr); err != nil {
+				t.Fatal(err)
+			}
+			testkit.AssertReceived(t, api, titleOnlyUpdate)
+			if got := cr.Status.Redistributed; got != recorded {
+				t.Errorf("redistributed = %q, want %q", got, recorded)
+			}
+		})
+	}
+}
+
+func TestUpdateRedistributeRejectedIsAnError(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		body := updatedJSON
+		switch r.URL.Path {
+		case getEnvelope.Path:
+			body = pendingWithRecipients(mixedRecipients)
+		case redistributeRequest.Path:
+			w.WriteHeader(http.StatusBadRequest)
+			body = `{"message":"Envelope is not pending"}`
+		}
+		if _, err := io.WriteString(w, body); err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(ts.Close)
+	client, err := documenso.NewClientWithResponses(ts.URL + "/api/v2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cr := redistributedDocument(testkit.Ptr(redistributeToken), "", "PENDING")
+	_, err = (&external{client: client}).Update(t.Context(), cr)
+	if err == nil || !strings.Contains(err.Error(), "400") {
+		t.Errorf("error = %v, want an error reporting HTTP 400", err)
+	}
+	if got := cr.Status.Redistributed; got != "" {
+		t.Errorf("redistributed = %q, want it unrecorded", got)
+	}
 }
