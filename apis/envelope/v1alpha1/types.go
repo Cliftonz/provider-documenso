@@ -85,7 +85,7 @@ type EnvelopeParameters struct {
 	// +optional
 	CancelReason *string `json:"cancelReason,omitempty"`
 
-	// Redistribute is a token; each new value resends a pending document once to recipients who have not signed; nothing is sent while the document is not PENDING.
+	// Redistribute is a token; each new value resends a pending document once to recipients who have not signed; nothing is sent while the document is not PENDING. Set it after the document has been sent; a token present when a template copy is created with distribute true, or when a document is sent outside the provider, resends once.
 	// +kubebuilder:validation:MinLength=1
 	// +optional
 	Redistribute *string `json:"redistribute,omitempty"`

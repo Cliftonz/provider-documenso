@@ -280,7 +280,10 @@ spec:
                   redistribute:
                     description: Redistribute is a token; each new value resends a
                       pending document once to recipients who have not signed; nothing
-                      is sent while the document is not PENDING.
+                      is sent while the document is not PENDING. Set it after the
+                      document has been sent; a token present when a template copy
+                      is created with distribute true, or when a document is sent
+                      outside the provider, resends once.
                     minLength: 1
                     type: string
                   template:
