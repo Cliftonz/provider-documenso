@@ -23,7 +23,7 @@ metadata:
     uptest.upbound.io/post-assert-hook: 'testhooks/document-api.sh'
     uptest.upbound.io/pre-delete-hook: 'testhooks/document-api.sh updated || exit 1'
     uptest.upbound.io/post-delete-hook: 'testhooks/document-api.sh deleted || exit 1'
-    uptest.upbound.io/update-parameter: '{"title":"updated by uptest"}'
+    uptest.upbound.io/update-parameter: '{"title":"updated by uptest","cancel":true,"cancelReason":"cancelled by uptest"}'
 spec:
   providerConfigRef:
     kind: ProviderConfig
