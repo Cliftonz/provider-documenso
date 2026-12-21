@@ -19,4 +19,14 @@ if [ "${1:-created}" = created ]; then
   done
   exit 1
 fi
+if [ "$1" = updated ]; then
+  ${KUBECTL} -n default patch "$MR" --type merge -p '{"spec":{"forProvider":{"cancel":true,"cancelReason":"cancelled by uptest"}}}'
+  for _ in $(seq 60); do
+    if assert_api updated; then
+      exit 0
+    fi
+    sleep 5
+  done
+  exit 1
+fi
 assert_api "$@"
