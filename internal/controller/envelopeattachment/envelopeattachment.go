@@ -47,6 +47,12 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeAttachment)
 	if err := kit.CheckStatus(fmt.Sprintf("list attachments of envelope %q", fp.EnvelopeID), resp); err != nil {
 		return managed.ExternalObservation{}, err
 	}
+	return observeAttachment(cr, resp), nil
+}
+
+func observeAttachment(cr *v1alpha1.EnvelopeAttachment, resp *documenso.EnvelopeAttachmentFindResponse) managed.ExternalObservation {
+	id := meta.GetExternalName(cr)
+	fp := cr.Spec.ForProvider
 	for _, a := range resp.JSON200.Data {
 		if a.Id == id {
 			cr.Status.AtProvider = v1alpha1.EnvelopeAttachmentObservation{
@@ -60,10 +66,10 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeAttachment)
 			return managed.ExternalObservation{
 				ResourceExists:   true,
 				ResourceUpToDate: fp.Label == a.Label && fp.URL == a.Data,
-			}, nil
+			}
 		}
 	}
-	return managed.ExternalObservation{}, nil
+	return managed.ExternalObservation{}
 }
 
 func (e *external) Create(ctx context.Context, cr *v1alpha1.EnvelopeAttachment) (managed.ExternalCreation, error) {
