@@ -6,7 +6,9 @@ package envelopefield
 
 import (
 	"cmp"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
@@ -17,6 +19,7 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 
 	"github.com/Cliftonz/provider-documenso/apis/envelopefield/v1alpha1"
+	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
 	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
@@ -31,6 +34,8 @@ const (
 	serverErrJSON = `{"message":"boom"}`
 	typeKey       = "type"
 	textType      = "TEXT"
+	deletePath    = "/api/v2/envelope/field/delete"
+	openEnvelope  = `{"id":"envelope_abmxaesukiwyfeoh","completedAt":null,"deletedAt":null}`
 )
 
 func connectTo(t *testing.T, api *testkit.Server) *external {
@@ -360,18 +365,37 @@ func TestDeleteEnvelopeLookupFailureIsAnErrorWithoutDeleting(t *testing.T) {
 	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID})
 }
 
+func connectWithDeleteStatus(t *testing.T, status int, body string) *external {
+	t.Helper()
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		reply := openEnvelope
+		if r.URL.Path == deletePath {
+			w.WriteHeader(status)
+			reply = body
+		}
+		if _, err := io.WriteString(w, reply); err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(ts.Close)
+	client, err := documenso.NewClientWithResponses(ts.URL + "/api/v2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &external{client: client}
+}
+
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
-	if _, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec())); err != nil {
+	if _, err := connectWithDeleteStatus(t, http.StatusNotFound, notFoundJSON).Delete(t.Context(), observed(fullSpec())); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
-	_, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec()))
-	if err == nil || !strings.Contains(err.Error(), "500") {
-		t.Errorf("error = %v, want an error reporting HTTP 500", err)
+	_, err := connectWithDeleteStatus(t, http.StatusInternalServerError, serverErrJSON).Delete(t.Context(), observed(fullSpec()))
+	if err == nil || !strings.Contains(err.Error(), "delete envelope field 2") || !strings.Contains(err.Error(), "500") {
+		t.Errorf("error = %v, want a field delete error reporting HTTP 500", err)
 	}
 }
 
