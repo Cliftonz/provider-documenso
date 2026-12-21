@@ -5,7 +5,9 @@
 package envelopeattachment
 
 import (
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
@@ -16,6 +18,7 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 
 	"github.com/Cliftonz/provider-documenso/apis/envelopeattachment/v1alpha1"
+	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
 	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
@@ -26,6 +29,8 @@ const (
 	termsURL     = "https://example.com/terms"
 	listQuery    = "envelopeId=envelope_1"
 	termsJSON    = `{"id":"att_1","type":"link","label":"Terms","data":"https://example.com/terms"}`
+	openEnvelope = `{"id":"envelope_1","completedAt":null,"deletedAt":null}`
+	deletePath   = "/api/v2/envelope/attachment/delete"
 )
 
 func connectTo(t *testing.T, api *testkit.Server) *external {
@@ -194,25 +199,64 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 	}
 }
 
-func TestDeletePostsAttachmentID(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
-	if _, err := connectTo(t, api).Delete(t.Context(), newAttachment(attachmentID, params())); err != nil {
+func connectWithDeleteStatus(t *testing.T, status int, body string) *external {
+	t.Helper()
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		reply := openEnvelope
+		if r.URL.Path == deletePath {
+			w.WriteHeader(status)
+			reply = body
+		}
+		if _, err := io.WriteString(w, reply); err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(ts.Close)
+	client, err := documenso.NewClientWithResponses(ts.URL + "/api/v2")
+	if err != nil {
 		t.Fatal(err)
 	}
-	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/attachment/delete", Body: map[string]any{"id": attachmentID}})
+	return &external{client: client}
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Attachment not found"}`}}
-	if _, err := connectTo(t, api).Delete(t.Context(), newAttachment(attachmentID, params())); err != nil {
+	if _, err := connectWithDeleteStatus(t, http.StatusNotFound, `{"message":"Attachment not found"}`).Delete(t.Context(), newAttachment(attachmentID, params())); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
+	_, err := connectWithDeleteStatus(t, http.StatusInternalServerError, `{"message":"boom"}`).Delete(t.Context(), newAttachment(attachmentID, params()))
+	if err == nil || !strings.Contains(err.Error(), "delete attachment") || !strings.Contains(err.Error(), "500") {
+		t.Errorf("error = %v, want a delete attachment error reporting HTTP 500", err)
+	}
+}
+
+func TestDeleteOfGoneEnvelopeReleasesWithoutDeleting(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Envelope could not be found"}`}}
+	if _, err := connectTo(t, api).Delete(t.Context(), newAttachment(attachmentID, params())); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/envelope_1"})
+}
+
+func TestDeleteOfOpenEnvelopePostsAttachmentDelete(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{openEnvelope, `{"success":true}`}}
+	if _, err := connectTo(t, api).Delete(t.Context(), newAttachment(attachmentID, params())); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api,
+		testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/envelope_1"},
+		testkit.Request{Method: http.MethodPost, Path: deletePath, Body: map[string]any{"id": attachmentID}},
+	)
+}
+
+func TestDeleteEnvelopeLookupErrorIsAnError(t *testing.T) {
 	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
 	_, err := connectTo(t, api).Delete(t.Context(), newAttachment(attachmentID, params()))
-	if err == nil || !strings.Contains(err.Error(), "500") {
-		t.Errorf("error = %v, want an error reporting HTTP 500", err)
+	if err == nil || !strings.Contains(err.Error(), envelopeID) {
+		t.Errorf("error = %v, want an error naming envelope %q", err, envelopeID)
 	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/envelope_1"})
 }

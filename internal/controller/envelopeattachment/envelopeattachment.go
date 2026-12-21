@@ -91,6 +91,10 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeAttachment) 
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.EnvelopeAttachment) (managed.ExternalDelete, error) {
+	frozen, err := kit.EnvelopeFrozen(ctx, e.client, cr.Spec.ForProvider.EnvelopeID)
+	if err != nil || frozen {
+		return managed.ExternalDelete{}, err
+	}
 	id := meta.GetExternalName(cr)
 	resp, err := e.client.EnvelopeAttachmentDeleteWithResponse(ctx, documenso.EnvelopeAttachmentDeleteJSONRequestBody{Id: id})
 	if err != nil {
