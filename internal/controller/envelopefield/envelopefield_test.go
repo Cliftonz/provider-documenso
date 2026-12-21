@@ -338,13 +338,13 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 }
 
 func TestDeletePostsFieldIDWhileEnvelopeIsOpen(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"envelope_abmxaesukiwyfeoh","completedAt":null,"deletedAt":null}`, `{"success":true}`}}
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{openEnvelope, `{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec())); err != nil {
 		t.Fatal(err)
 	}
 	testkit.AssertReceived(t, api,
 		testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID},
-		testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/field/delete", Body: map[string]any{"fieldId": float64(fieldID)}},
+		testkit.Request{Method: http.MethodPost, Path: deletePath, Body: map[string]any{"fieldId": float64(fieldID)}},
 	)
 }
 
