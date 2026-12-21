@@ -5,12 +5,13 @@
 package enveloperecipient
 
 import (
-	"io"
 	"net/http"
-	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 
@@ -18,7 +19,6 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 
 	"github.com/Cliftonz/provider-documenso/apis/enveloperecipient/v1alpha1"
-	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
 	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
@@ -34,7 +34,6 @@ const (
 	signerName    = "Signer"
 	approverRole  = "APPROVER"
 	accountAuth   = "ACCOUNT"
-	deletePath    = "/api/v2/envelope/recipient/delete"
 	openEnvelope  = `{"id":"envelope_yonvvlkxmofouary","completedAt":null,"deletedAt":null}`
 )
 
@@ -171,6 +170,44 @@ func TestObserveKeepsEmptyAuthListsForClearing(t *testing.T) {
 	if l := cr.Spec.ForProvider.AccessAuth; len(l) != 0 {
 		t.Errorf("accessAuth = %v, want it to stay empty", l)
 	}
+}
+
+func deleting(cr *v1alpha1.EnvelopeRecipient) *v1alpha1.EnvelopeRecipient {
+	cr.SetDeletionTimestamp(&metav1.Time{Time: time.Now()})
+	return cr
+}
+
+func TestObserveDeletingRecipientOfCompletedEnvelopeDoesNotExist(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"envelope_yonvvlkxmofouary","completedAt":"2026-12-01T00:00:00.000Z","deletedAt":null}`}}
+	got, err := connectTo(t, api).Observe(t.Context(), deleting(observed(minimalSpec())))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, managed.ExternalObservation{}) {
+		t.Errorf("observation = %+v, want resource not to exist", got)
+	}
+	testkit.AssertReceived(t, api, getEnvelope)
+}
+
+func TestObserveDeletingRecipientOfOpenEnvelopeExists(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{openEnvelope, signerJSON}}
+	got, err := connectTo(t, api).Observe(t.Context(), deleting(observed(signerSpec())))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.ResourceExists {
+		t.Errorf("observation = %+v, want resource to exist", got)
+	}
+	testkit.AssertReceived(t, api, getEnvelope, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/recipient/3"})
+}
+
+func TestObserveDeletingRecipientEnvelopeLookupErrorIsAnError(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	_, err := connectTo(t, api).Observe(t.Context(), deleting(observed(minimalSpec())))
+	if err == nil || !strings.Contains(err.Error(), envelopeID) {
+		t.Errorf("error = %v, want an error naming envelope %s", err, envelopeID)
+	}
+	testkit.AssertReceived(t, api, getEnvelope)
 }
 
 func TestObserveUpToDateComparesManagedFields(t *testing.T) {
@@ -330,62 +367,26 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 	}
 }
 
-func TestDeletePostsRecipientIDWhenEnvelopeIsOpen(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{openEnvelope, `{"success":true}`}}
+func TestDeletePostsRecipientID(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
-	testkit.AssertReceived(t, api, getEnvelope, testkit.Request{Method: http.MethodPost, Path: deletePath, Body: map[string]any{"recipientId": float64(recipientID)}})
-}
-
-func TestDeleteReleasesRecipientOfCompletedEnvelope(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"envelope_yonvvlkxmofouary","completedAt":"2026-12-01T00:00:00.000Z","deletedAt":null}`}}
-	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
-		t.Fatal(err)
-	}
-	testkit.AssertReceived(t, api, getEnvelope)
-}
-
-func TestDeleteEnvelopeLookupErrorIsAnError(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
-	_, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec()))
-	if err == nil || !strings.Contains(err.Error(), envelopeID) {
-		t.Errorf("error = %v, want an error naming envelope %s", err, envelopeID)
-	}
-	testkit.AssertReceived(t, api, getEnvelope)
-}
-
-func connectWithDeleteStatus(t *testing.T, status int, body string) *external {
-	t.Helper()
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		reply := openEnvelope
-		if r.URL.Path == deletePath {
-			w.WriteHeader(status)
-			reply = body
-		}
-		if _, err := io.WriteString(w, reply); err != nil {
-			t.Error(err)
-		}
-	}))
-	t.Cleanup(ts.Close)
-	client, err := documenso.NewClientWithResponses(ts.URL + "/api/v2")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &external{client: client}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/recipient/delete", Body: map[string]any{"recipientId": float64(recipientID)}})
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	if _, err := connectWithDeleteStatus(t, http.StatusNotFound, `{"message":"Document not found"}`).Delete(t.Context(), observed(minimalSpec())); err != nil {
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Document not found"}`}}
+	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	_, err := connectWithDeleteStatus(t, http.StatusInternalServerError, serverErrJSON).Delete(t.Context(), observed(minimalSpec()))
-	if err == nil || !strings.Contains(err.Error(), "delete envelope recipient 3") || !strings.Contains(err.Error(), "500") {
-		t.Errorf("error = %v, want a recipient delete error reporting HTTP 500", err)
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	_, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec()))
+	if err == nil || !strings.Contains(err.Error(), "500") {
+		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
 }
 

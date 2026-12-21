@@ -66,4 +66,4 @@ SPDX-License-Identifier: Apache-2.0
 
 ## 2026-12-21
 
-41. Children (EnvelopeRecipient, EnvelopeField, EnvelopeAttachment) of an envelope with completedAt or deletedAt set, or whose envelope no longer exists, are released on Delete without calling the delete API, since Documenso refuses to edit a finished document.
+41. Children (EnvelopeRecipient, EnvelopeField, EnvelopeAttachment) of an envelope with completedAt or deletedAt set, or whose envelope no longer exists, are released while being deleted: Observe reports them gone once the envelope is frozen or missing, so no delete is attempted, since Documenso refuses to edit a finished document.
