@@ -76,8 +76,12 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeField) (man
 	if err := kit.CheckStatus(fmt.Sprintf("get envelope field %s", id), resp); err != nil {
 		return managed.ExternalObservation{}, err
 	}
+	return observeField(cr, resp.Body)
+}
+
+func observeField(cr *v1alpha1.EnvelopeField, raw []byte) (managed.ExternalObservation, error) {
 	var f wireField
-	if err := json.Unmarshal(resp.Body, &f); err != nil {
+	if err := json.Unmarshal(raw, &f); err != nil {
 		return managed.ExternalObservation{}, err
 	}
 	o := f.observation()
