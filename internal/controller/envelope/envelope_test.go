@@ -6,9 +6,7 @@ package envelope
 
 import (
 	"fmt"
-	"io"
 	"net/http"
-	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
@@ -19,7 +17,6 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 
 	"github.com/Cliftonz/provider-documenso/apis/envelope/v1alpha1"
-	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
 	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
@@ -1003,53 +1000,39 @@ func TestUpdateDoesNotRedistribute(t *testing.T) {
 	}
 }
 
-func connectFailingAt(t *testing.T, failingPath string, status int) (*external, *[]string) {
-	t.Helper()
-	var paths []string
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		paths = append(paths, r.URL.Path)
-		w.Header().Set("Content-Type", "application/json")
-		body := updatedJSON
-		if r.URL.Path == getEnvelope.Path {
-			body = pendingWithRecipients(mixedRecipients)
-		}
-		if r.URL.Path == failingPath {
-			w.WriteHeader(status)
-			body = `{"message":"rejected"}`
-		}
-		if _, err := io.WriteString(w, body); err != nil {
-			t.Error(err)
-		}
-	}))
-	t.Cleanup(ts.Close)
-	client, err := documenso.NewClientWithResponses(ts.URL + "/api/v2")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &external{client: client}, &paths
-}
-
 func TestUpdateRedistributeFailures(t *testing.T) {
+	const rejected = `{"message":"rejected"}`
 	cases := map[string]struct {
-		failingPath string
-		status      int
-		wantPaths   []string
+		statuses  []int
+		responses []string
+		want      []testkit.Request
 	}{
-		"RedistributeRejected":    {redistributeRequest.Path, http.StatusBadRequest, []string{titleOnlyUpdate.Path, getEnvelope.Path, redistributeRequest.Path}},
-		"RecipientLookupRejected": {getEnvelope.Path, http.StatusInternalServerError, []string{titleOnlyUpdate.Path, getEnvelope.Path}},
-		"UpdateRejected":          {titleOnlyUpdate.Path, http.StatusBadRequest, []string{titleOnlyUpdate.Path}},
+		"RedistributeRejected": {
+			[]int{http.StatusOK, http.StatusOK, http.StatusBadRequest},
+			[]string{updatedJSON, pendingWithRecipients(mixedRecipients), rejected},
+			[]testkit.Request{titleOnlyUpdate, getEnvelope, redistributeRequest},
+		},
+		"RecipientLookupRejected": {
+			[]int{http.StatusOK, http.StatusInternalServerError},
+			[]string{updatedJSON, rejected},
+			[]testkit.Request{titleOnlyUpdate, getEnvelope},
+		},
+		"UpdateRejected": {
+			[]int{http.StatusBadRequest},
+			[]string{rejected},
+			[]testkit.Request{titleOnlyUpdate},
+		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			e, paths := connectFailingAt(t, tc.failingPath, tc.status)
+			api := &testkit.Server{Statuses: tc.statuses, Responses: tc.responses}
 			cr := redistributedDocument(testkit.Ptr(redistributeToken), "", statusPending)
-			_, err := e.Update(t.Context(), cr)
-			if err == nil || !strings.Contains(err.Error(), fmt.Sprint(tc.status)) {
-				t.Errorf("error = %v, want an error reporting HTTP %d", err, tc.status)
+			_, err := connectTo(t, api).Update(t.Context(), cr)
+			status := tc.statuses[len(tc.statuses)-1]
+			if err == nil || !strings.Contains(err.Error(), fmt.Sprint(status)) {
+				t.Errorf("error = %v, want an error reporting HTTP %d", err, status)
 			}
-			if !reflect.DeepEqual(*paths, tc.wantPaths) {
-				t.Errorf("requested paths = %v, want %v", *paths, tc.wantPaths)
-			}
+			testkit.AssertReceived(t, api, tc.want...)
 			if got := cr.Status.Redistributed; got != "" {
 				t.Errorf("redistributed = %q, want it unrecorded", got)
 			}

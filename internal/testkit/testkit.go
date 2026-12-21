@@ -36,6 +36,7 @@ type Request struct {
 
 type Server struct {
 	Status    int
+	Statuses  []int
 	Responses []string
 	Received  []Request
 }
@@ -50,7 +51,11 @@ func Connect(t testing.TB, srv *Server) *documenso.ClientWithResponses {
 			srv.Received = append(srv.Received, got)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(srv.Status)
+		status := srv.Status
+		if served < len(srv.Statuses) {
+			status = srv.Statuses[served]
+		}
+		w.WriteHeader(status)
 		if _, err := io.WriteString(w, srv.Responses[served]); err != nil {
 			t.Error(err)
 		}

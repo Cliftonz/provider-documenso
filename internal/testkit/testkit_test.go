@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -28,6 +29,22 @@ func TestRecordsQueryAndJSONBody(t *testing.T) {
 		Request{Method: http.MethodGet, Path: "/api/v2/folder", Query: "page=2"},
 		Request{Method: http.MethodPost, Path: "/api/v2/folder/create", Body: map[string]any{"name": "Contracts"}},
 	)
+}
+
+func TestServesEachResponseWithItsOwnStatus(t *testing.T) {
+	srv := &Server{Statuses: []int{http.StatusOK, http.StatusInternalServerError}, Responses: []string{`{}`, `{}`}}
+	c := Connect(t, srv)
+	got := make([]int, len(srv.Responses))
+	for i := range got {
+		resp, err := c.FolderFindFoldersWithResponse(t.Context(), &documenso.FolderFindFoldersParams{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got[i] = resp.StatusCode()
+	}
+	if !reflect.DeepEqual(got, srv.Statuses) {
+		t.Errorf("statuses = %v, want %v", got, srv.Statuses)
+	}
 }
 
 func TestRecordsMultipartPayloadAndFiles(t *testing.T) {
