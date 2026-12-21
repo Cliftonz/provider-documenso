@@ -150,6 +150,10 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) (
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.EnvelopeRecipient) (managed.ExternalDelete, error) {
+	frozen, err := kit.EnvelopeFrozen(ctx, e.client, cr.Spec.ForProvider.EnvelopeID)
+	if err != nil || frozen {
+		return managed.ExternalDelete{}, err
+	}
 	id := cr.Status.AtProvider.ID
 	body := kit.MustJSON(map[string]int{"recipientId": id})
 	resp, err := e.client.EnvelopeRecipientDeleteWithBodyWithResponse(ctx, "application/json", bytes.NewReader(body))

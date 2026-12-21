@@ -5,7 +5,9 @@
 package enveloperecipient
 
 import (
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
@@ -16,6 +18,7 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 
 	"github.com/Cliftonz/provider-documenso/apis/enveloperecipient/v1alpha1"
+	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
 	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
@@ -31,7 +34,11 @@ const (
 	signerName    = "Signer"
 	approverRole  = "APPROVER"
 	accountAuth   = "ACCOUNT"
+	deletePath    = "/api/v2/envelope/recipient/delete"
+	openEnvelope  = `{"id":"envelope_yonvvlkxmofouary","completedAt":null,"deletedAt":null}`
 )
+
+var getEnvelope = testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID}
 
 func connectTo(t *testing.T, api *testkit.Server) *external {
 	t.Helper()
@@ -323,26 +330,62 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 	}
 }
 
-func TestDeletePostsRecipientID(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+func TestDeletePostsRecipientIDWhenEnvelopeIsOpen(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{openEnvelope, `{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
-	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/recipient/delete", Body: map[string]any{"recipientId": float64(recipientID)}})
+	testkit.AssertReceived(t, api, getEnvelope, testkit.Request{Method: http.MethodPost, Path: deletePath, Body: map[string]any{"recipientId": float64(recipientID)}})
+}
+
+func TestDeleteReleasesRecipientOfCompletedEnvelope(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"envelope_yonvvlkxmofouary","completedAt":"2026-12-01T00:00:00.000Z","deletedAt":null}`}}
+	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, getEnvelope)
+}
+
+func TestDeleteEnvelopeLookupErrorIsAnError(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	_, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec()))
+	if err == nil || !strings.Contains(err.Error(), envelopeID) {
+		t.Errorf("error = %v, want an error naming envelope %s", err, envelopeID)
+	}
+	testkit.AssertReceived(t, api, getEnvelope)
+}
+
+func connectWithDeleteStatus(t *testing.T, status int, body string) *external {
+	t.Helper()
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		reply := openEnvelope
+		if r.URL.Path == deletePath {
+			w.WriteHeader(status)
+			reply = body
+		}
+		if _, err := io.WriteString(w, reply); err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(ts.Close)
+	client, err := documenso.NewClientWithResponses(ts.URL + "/api/v2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &external{client: client}
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{`{"message":"Document not found"}`}}
-	if _, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec())); err != nil {
+	if _, err := connectWithDeleteStatus(t, http.StatusNotFound, `{"message":"Document not found"}`).Delete(t.Context(), observed(minimalSpec())); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
-	_, err := connectTo(t, api).Delete(t.Context(), observed(minimalSpec()))
-	if err == nil || !strings.Contains(err.Error(), "500") {
-		t.Errorf("error = %v, want an error reporting HTTP 500", err)
+	_, err := connectWithDeleteStatus(t, http.StatusInternalServerError, serverErrJSON).Delete(t.Context(), observed(minimalSpec()))
+	if err == nil || !strings.Contains(err.Error(), "delete envelope recipient 3") || !strings.Contains(err.Error(), "500") {
+		t.Errorf("error = %v, want a recipient delete error reporting HTTP 500", err)
 	}
 }
 
