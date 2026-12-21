@@ -48,15 +48,27 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeItem) (mana
 	if err := kit.CheckStatus(fmt.Sprintf("get envelope %q", fp.EnvelopeID), resp); err != nil {
 		return managed.ExternalObservation{}, err
 	}
+	return observeItem(cr, resp.Body)
+}
+
+func observeItem(cr *v1alpha1.EnvelopeItem, body []byte) (managed.ExternalObservation, error) {
+	id := meta.GetExternalName(cr)
+	fp := &cr.Spec.ForProvider
 	var envelope struct {
+		CompletedAt   *string                            `json:"completedAt"`
 		DeletedAt     *string                            `json:"deletedAt"`
 		EnvelopeItems []v1alpha1.EnvelopeItemObservation `json:"envelopeItems"`
 	}
-	if err := json.Unmarshal(resp.Body, &envelope); err != nil {
+	if err := json.Unmarshal(body, &envelope); err != nil {
 		return managed.ExternalObservation{}, err
 	}
 	i := slices.IndexFunc(envelope.EnvelopeItems, func(o v1alpha1.EnvelopeItemObservation) bool { return o.ID == id })
-	if envelope.DeletedAt != nil || i < 0 {
+	switch {
+	case meta.WasDeleted(cr) && (envelope.CompletedAt != nil || envelope.DeletedAt != nil):
+		return managed.ExternalObservation{}, nil
+	case envelope.DeletedAt != nil:
+		return managed.ExternalObservation{}, fmt.Errorf("envelope %q is deleted", fp.EnvelopeID)
+	case i < 0:
 		return managed.ExternalObservation{}, nil
 	}
 	o := envelope.EnvelopeItems[i]

@@ -67,3 +67,4 @@ SPDX-License-Identifier: Apache-2.0
 ## 2026-12-21
 
 41. Children (EnvelopeRecipient, EnvelopeField, EnvelopeAttachment) of an envelope with completedAt or deletedAt set, or whose envelope no longer exists, are released while being deleted: Observe reports them gone once the envelope is frozen or missing, so no delete is attempted, since Documenso refuses to edit a finished document.
+42. EnvelopeItem follows ruling 41 using the envelope GET it already makes; while not being deleted, an item whose envelope is deleted reports an error instead of not-exists, so nothing is re-created into a dead envelope.

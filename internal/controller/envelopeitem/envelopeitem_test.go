@@ -93,12 +93,47 @@ func TestObserveItemMissingFromEnvelopeDoesNotExist(t *testing.T) {
 	testkit.AssertReceived(t, api, getEnvelope)
 }
 
-func TestObserveSoftDeletedEnvelopeDoesNotExist(t *testing.T) {
-	deleted := strings.Replace(envelopeJSON, `"deletedAt":null`, `"deletedAt":"2026-11-21T18:00:00.000Z"`, 1)
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{deleted}}
-	got, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, nil, nil))
-	assertDoesNotExist(t, got, err)
-	testkit.AssertReceived(t, api, getEnvelope)
+var (
+	deletedEnvelopeJSON   = strings.Replace(envelopeJSON, `"deletedAt":null`, `"deletedAt":"2026-11-21T18:00:00.000Z","completedAt":"2026-11-21T17:00:00.000Z"`, 1)
+	completedEnvelopeJSON = strings.Replace(envelopeJSON, `"deletedAt":null`, `"deletedAt":null,"completedAt":"2026-11-21T17:00:00.000Z"`, 1)
+)
+
+func deleting(cr *v1alpha1.EnvelopeItem) *v1alpha1.EnvelopeItem {
+	now := metav1.Now()
+	cr.SetDeletionTimestamp(&now)
+	return cr
+}
+
+func TestObserveDeletingItemOfFrozenEnvelopeDoesNotExist(t *testing.T) {
+	cases := map[string]string{"Completed": completedEnvelopeJSON, "Deleted": deletedEnvelopeJSON}
+	for name, envelope := range cases {
+		t.Run(name, func(t *testing.T) {
+			api := &testkit.Server{Status: http.StatusOK, Responses: []string{envelope}}
+			got, err := connectTo(t, api).Observe(t.Context(), deleting(newItem(itemID, testkit.Ptr(itemTitle), nil)))
+			assertDoesNotExist(t, got, err)
+			testkit.AssertReceived(t, api, getEnvelope)
+		})
+	}
+}
+
+func TestObserveItemOfDeletedEnvelopeIsAnError(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{deletedEnvelopeJSON}}
+	_, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, testkit.Ptr(itemTitle), nil))
+	if err == nil || !strings.Contains(err.Error(), `envelope "`+envelopeID+`" is deleted`) {
+		t.Errorf("error = %v, want envelope %q is deleted", err, envelopeID)
+	}
+}
+
+func TestObserveItemOfCompletedEnvelopeExists(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{completedEnvelopeJSON}}
+	got, err := connectTo(t, api).Observe(t.Context(), newItem(itemID, testkit.Ptr(itemTitle), nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("observation = %+v, want %+v", got, want)
+	}
 }
 
 func TestObserveServerErrorIsAnError(t *testing.T) {
