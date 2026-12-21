@@ -28,6 +28,15 @@ func (e *external) Observe(ctx context.Context, cr *v1alpha1.EnvelopeAttachment)
 		return managed.ExternalObservation{}, nil
 	}
 	fp := cr.Spec.ForProvider
+	if meta.WasDeleted(cr) {
+		frozen, err := kit.EnvelopeFrozen(ctx, e.client, fp.EnvelopeID)
+		if err != nil {
+			return managed.ExternalObservation{}, err
+		}
+		if frozen {
+			return managed.ExternalObservation{}, nil
+		}
+	}
 	resp, err := e.client.EnvelopeAttachmentFindWithResponse(ctx, &documenso.EnvelopeAttachmentFindParams{EnvelopeId: fp.EnvelopeID})
 	if err != nil {
 		return managed.ExternalObservation{}, err
@@ -91,10 +100,6 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeAttachment) 
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.EnvelopeAttachment) (managed.ExternalDelete, error) {
-	frozen, err := kit.EnvelopeFrozen(ctx, e.client, cr.Spec.ForProvider.EnvelopeID)
-	if err != nil || frozen {
-		return managed.ExternalDelete{}, err
-	}
 	id := meta.GetExternalName(cr)
 	resp, err := e.client.EnvelopeAttachmentDeleteWithResponse(ctx, documenso.EnvelopeAttachmentDeleteJSONRequestBody{Id: id})
 	if err != nil {
