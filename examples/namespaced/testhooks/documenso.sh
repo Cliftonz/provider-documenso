@@ -7,7 +7,7 @@ set -euo pipefail
 
 state="${TMPDIR:-/tmp}/documenso-e2e-$(basename "$0" .sh).json"
 CREATED='. != null'
-DELETED='. == null'
+DELETED='. == null or .deletedAt != null'
 
 at() {
   jq -r ".$1" "$state"
@@ -36,9 +36,13 @@ assert_api() {
       ;;
     deleted)
       ${KUBECTL} -n default wait --for=delete "$MR" --timeout=5m
-      until object | jq -e "$DELETED"; do
+      for _ in $(seq 60); do
+        if object | jq -e "$DELETED"; then
+          return
+        fi
         sleep 5
       done
+      exit 1
       ;;
   esac
 }

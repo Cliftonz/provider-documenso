@@ -17,6 +17,7 @@ UPDATED='.name == "b"'
 assert_api "\$@"
 HOOK
   stub kubectl
+  stub sleep "[ \$(grep -c ^sleep $CALLS) -le 60 ] || kill -9 \$PPID"
 }
 
 api_returns() {
@@ -51,4 +52,18 @@ api_returns() {
   api_returns 404 '{"message":"Not found"}'
   KUBECTL=kubectl DOCUMENSO_URL=http://h DOCUMENSO_TOKEN=api_tok run bash x-api.sh deleted
   [ "$status" -eq 0 ]
+}
+
+@test "hook treats a soft-deleted object as deleted" {
+  api_returns 200 '{"deletedAt":"2026-12-20T00:00:00Z"}'
+  KUBECTL=kubectl DOCUMENSO_URL=http://h DOCUMENSO_TOKEN=api_tok run bash x-api.sh deleted
+  [ "$status" -eq 0 ]
+}
+
+@test "hook gives up on a live object after 60 attempts 5 seconds apart" {
+  api_returns 200 '{"deletedAt":null}'
+  KUBECTL=kubectl DOCUMENSO_URL=http://h DOCUMENSO_TOKEN=api_tok run bash x-api.sh deleted
+  [ "$status" -eq 1 ]
+  [ "$(grep -c ^curl "$CALLS")" -eq 60 ]
+  [ "$(grep -cx 'sleep 5' "$CALLS")" -eq 60 ]
 }
