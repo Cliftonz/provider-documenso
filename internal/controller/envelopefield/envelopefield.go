@@ -211,6 +211,10 @@ func (e *external) Update(ctx context.Context, cr *v1alpha1.EnvelopeField) (mana
 }
 
 func (e *external) Delete(ctx context.Context, cr *v1alpha1.EnvelopeField) (managed.ExternalDelete, error) {
+	frozen, err := kit.EnvelopeFrozen(ctx, e.client, cr.Spec.ForProvider.EnvelopeID)
+	if err != nil || frozen {
+		return managed.ExternalDelete{}, err
+	}
 	id := cr.Status.AtProvider.ID
 	resp, err := e.client.EnvelopeFieldDeleteWithBodyWithResponse(ctx, "application/json", bytes.NewReader(kit.MustJSON(map[string]int{"fieldId": id})))
 	if err != nil {

@@ -332,12 +332,32 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 	}
 }
 
-func TestDeletePostsFieldID(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
+func TestDeletePostsFieldIDWhileEnvelopeIsOpen(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"envelope_abmxaesukiwyfeoh","completedAt":null,"deletedAt":null}`, `{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec())); err != nil {
 		t.Fatal(err)
 	}
-	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/field/delete", Body: map[string]any{"fieldId": float64(fieldID)}})
+	testkit.AssertReceived(t, api,
+		testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID},
+		testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/field/delete", Body: map[string]any{"fieldId": float64(fieldID)}},
+	)
+}
+
+func TestDeleteReleasesFieldOfDeletedEnvelopeWithoutDeleting(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"envelope_abmxaesukiwyfeoh","completedAt":null,"deletedAt":"2026-12-01T00:00:00.000Z"}`}}
+	if _, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec())); err != nil {
+		t.Fatal(err)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID})
+}
+
+func TestDeleteEnvelopeLookupFailureIsAnErrorWithoutDeleting(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	_, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec()))
+	if err == nil || !strings.Contains(err.Error(), envelopeID) {
+		t.Errorf("error = %v, want an error naming envelope %s", err, envelopeID)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID})
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
