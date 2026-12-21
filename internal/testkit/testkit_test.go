@@ -32,18 +32,34 @@ func TestRecordsQueryAndJSONBody(t *testing.T) {
 }
 
 func TestServesEachResponseWithItsOwnStatus(t *testing.T) {
-	srv := &Server{Statuses: []int{http.StatusOK, http.StatusInternalServerError}, Responses: []string{`{}`, `{}`}}
-	c := Connect(t, srv)
-	got := make([]int, len(srv.Responses))
-	for i := range got {
-		resp, err := c.FolderFindFoldersWithResponse(t.Context(), &documenso.FolderFindFoldersParams{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		got[i] = resp.StatusCode()
+	cases := map[string]struct {
+		srv  *Server
+		want []int
+	}{
+		"StatusPerResponse": {
+			srv:  &Server{Statuses: []int{http.StatusOK, http.StatusInternalServerError}, Responses: []string{`{}`, `{}`}},
+			want: []int{http.StatusOK, http.StatusInternalServerError},
+		},
+		"FallsBackToStatusPastStatuses": {
+			srv:  &Server{Status: http.StatusOK, Statuses: []int{http.StatusInternalServerError}, Responses: []string{`{}`, `{}`}},
+			want: []int{http.StatusInternalServerError, http.StatusOK},
+		},
 	}
-	if !reflect.DeepEqual(got, srv.Statuses) {
-		t.Errorf("statuses = %v, want %v", got, srv.Statuses)
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			c := Connect(t, tc.srv)
+			got := make([]int, len(tc.srv.Responses))
+			for i := range got {
+				resp, err := c.FolderFindFoldersWithResponse(t.Context(), &documenso.FolderFindFoldersParams{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				got[i] = resp.StatusCode()
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("statuses = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 
