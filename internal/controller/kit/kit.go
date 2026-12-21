@@ -159,3 +159,24 @@ func ExactIDPath(id int) documenso.RequestEditorFn {
 		return nil
 	}
 }
+
+func EnvelopeFrozen(ctx context.Context, c *documenso.ClientWithResponses, id string) (bool, error) {
+	resp, err := c.EnvelopeGetWithResponse(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	if NotFound(resp) {
+		return true, nil
+	}
+	if err := CheckStatus(fmt.Sprintf("get envelope %q", id), resp); err != nil {
+		return false, err
+	}
+	var e struct {
+		CompletedAt *string `json:"completedAt"`
+		DeletedAt   *string `json:"deletedAt"`
+	}
+	if err := json.Unmarshal(resp.Body, &e); err != nil {
+		return false, err
+	}
+	return e.CompletedAt != nil || e.DeletedAt != nil, nil
+}

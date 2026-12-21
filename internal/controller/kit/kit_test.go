@@ -253,3 +253,36 @@ func TestExactIDPathReplacesTheGeneratedIDSegment(t *testing.T) {
 		t.Errorf("path = %q, want %q", got, want)
 	}
 }
+
+func TestEnvelopeFrozen(t *testing.T) {
+	cases := map[string]struct {
+		status int
+		body   string
+		want   bool
+	}{
+		"Completed": {status: http.StatusOK, body: `{"id":"envelope_1","completedAt":"2026-12-01T00:00:00.000Z","deletedAt":null}`, want: true},
+		"Deleted":   {status: http.StatusOK, body: `{"id":"envelope_1","completedAt":null,"deletedAt":"2026-12-01T00:00:00.000Z"}`, want: true},
+		"Open":      {status: http.StatusOK, body: `{"id":"envelope_1","completedAt":null,"deletedAt":null}`, want: false},
+		"Gone":      {status: http.StatusNotFound, body: `{"message":"Envelope could not be found"}`, want: true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			api := &testkit.Server{Status: tc.status, Responses: []string{tc.body}}
+			got, err := EnvelopeFrozen(t.Context(), testkit.Connect(t, api), "envelope_1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Errorf("EnvelopeFrozen = %v, want %v", got, tc.want)
+			}
+			testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/envelope_1"})
+		})
+	}
+}
+
+func TestEnvelopeFrozenReportsServerError(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{`{"message":"boom"}`}}
+	if _, err := EnvelopeFrozen(t.Context(), testkit.Connect(t, api), "envelope_1"); err == nil || !strings.Contains(err.Error(), `get envelope "envelope_1"`) {
+		t.Errorf("EnvelopeFrozen error = %v, want get envelope failure", err)
+	}
+}

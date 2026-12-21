@@ -63,3 +63,7 @@ SPDX-License-Identifier: Apache-2.0
 38. Envelope.spec.template creates a DOCUMENT from a template through /envelope/use, mapping template recipients by id to email, name and signingOrder; the block cannot be added or removed; id is fixed once set; recipients are fixed from creation. (Supersedes 31.)
 39. Envelope.spec.cancel cancels a PENDING document once through /envelope/cancel with the optional spec.cancelReason; outside PENDING it does nothing; cancel may be set alongside distribute; distribute acts while DRAFT and cancel while PENDING. (Supersedes 32 for cancel.)
 40. Envelope.spec.redistribute is a token; each new value resends a PENDING document once to every recipient with signingStatus NOT_SIGNED through /envelope/redistribute, recorded in status.redistributed by Update; outside PENDING it does nothing; redistribute and cancel are mutually exclusive; when no recipient is NOT_SIGNED the token is recorded and nothing is sent; a token present at the initial distribute is recorded then and does not resend; a token present when a template copy is created with distribute true resends once, since Create cannot record status. (Supersedes 32 for redistribute.)
+
+## 2026-12-21
+
+41. Children (EnvelopeRecipient, EnvelopeField, EnvelopeAttachment) of an envelope with completedAt or deletedAt set, or whose envelope no longer exists, are released on Delete without calling the delete API, since Documenso refuses to edit a finished document.
