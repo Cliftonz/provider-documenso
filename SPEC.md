@@ -36,7 +36,7 @@ Documenso API shape, for every kind:
 
 - Reads are `GET`; create, update and delete are `POST` to `.../create`, `.../update` and `.../delete`, with batch `create-many` and `update-many` for recipients, items and fields.
 - A missing object is reported as a 404 or a not-found error body; both mean the resource does not exist.
-- An envelope with a non-null `deletedAt` is treated as gone, and so are its children.
+- An envelope with a non-null `deletedAt` is treated as gone; its children are released when they are deleted, and an item that is not being deleted reports the envelope as deleted.
 - An `EnvelopeRecipient`, `EnvelopeField`, `EnvelopeAttachment` or `EnvelopeItem` whose envelope has a non-null `completedAt` or `deletedAt`, or is gone, is released while being deleted: Observe reports it gone once the envelope is frozen or missing, so no delete is attempted, since the API refuses to edit a finished document. An `EnvelopeItem` not being deleted whose envelope has a non-null `deletedAt` reports an error, so nothing is re-created into it.
 
 ## 3. Repository layout
