@@ -6,20 +6,19 @@ package envelopefield
 
 import (
 	"cmp"
-	"io"
 	"net/http"
-	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/meta"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 
 	"github.com/Cliftonz/provider-documenso/apis/envelopefield/v1alpha1"
-	"github.com/Cliftonz/provider-documenso/internal/clients/documenso"
 	"github.com/Cliftonz/provider-documenso/internal/testkit"
 )
 
@@ -34,8 +33,6 @@ const (
 	serverErrJSON = `{"message":"boom"}`
 	typeKey       = "type"
 	textType      = "TEXT"
-	deletePath    = "/api/v2/envelope/field/delete"
-	openEnvelope  = `{"id":"envelope_abmxaesukiwyfeoh","completedAt":null,"deletedAt":null}`
 )
 
 func connectTo(t *testing.T, api *testkit.Server) *external {
@@ -131,6 +128,48 @@ func TestObserveServerErrorIsAnError(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "500") {
 		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
+}
+
+func deleting(fp v1alpha1.EnvelopeFieldParameters) *v1alpha1.EnvelopeField {
+	cr := newField("2", fp)
+	cr.SetDeletionTimestamp(&metav1.Time{Time: time.Now()})
+	return cr
+}
+
+func TestObserveDeletingFieldOfDeletedEnvelopeDoesNotExist(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"envelope_abmxaesukiwyfeoh","completedAt":null,"deletedAt":"2026-12-01T00:00:00.000Z"}`}}
+	got, err := connectTo(t, api).Observe(t.Context(), deleting(minimalSpec()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, managed.ExternalObservation{}) {
+		t.Errorf("observation = %+v, want resource not to exist", got)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID})
+}
+
+func TestObserveDeletingFieldOfOpenEnvelopeGetsTheField(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"envelope_abmxaesukiwyfeoh","completedAt":null,"deletedAt":null}`, textJSON}}
+	got, err := connectTo(t, api).Observe(t.Context(), deleting(minimalSpec()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.ResourceExists {
+		t.Errorf("observation = %+v, want resource to exist", got)
+	}
+	testkit.AssertReceived(t, api,
+		testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID},
+		testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/field/2"},
+	)
+}
+
+func TestObserveDeletingFieldEnvelopeLookupFailureIsAnError(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	_, err := connectTo(t, api).Observe(t.Context(), deleting(minimalSpec()))
+	if err == nil || !strings.Contains(err.Error(), envelopeID) {
+		t.Errorf("error = %v, want an error naming envelope %s", err, envelopeID)
+	}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID})
 }
 
 func TestObserveExistingFieldLateInitializesItemAndMetaDefaults(t *testing.T) {
@@ -337,65 +376,26 @@ func TestUpdateRejectedIsAnError(t *testing.T) {
 	}
 }
 
-func TestDeletePostsFieldIDWhileEnvelopeIsOpen(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{openEnvelope, `{"success":true}`}}
+func TestDeletePostsFieldID(t *testing.T) {
+	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"success":true}`}}
 	if _, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec())); err != nil {
 		t.Fatal(err)
 	}
-	testkit.AssertReceived(t, api,
-		testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID},
-		testkit.Request{Method: http.MethodPost, Path: deletePath, Body: map[string]any{"fieldId": float64(fieldID)}},
-	)
-}
-
-func TestDeleteReleasesFieldOfDeletedEnvelopeWithoutDeleting(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusOK, Responses: []string{`{"id":"envelope_abmxaesukiwyfeoh","completedAt":null,"deletedAt":"2026-12-01T00:00:00.000Z"}`}}
-	if _, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec())); err != nil {
-		t.Fatal(err)
-	}
-	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID})
-}
-
-func TestDeleteEnvelopeLookupFailureIsAnErrorWithoutDeleting(t *testing.T) {
-	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
-	_, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec()))
-	if err == nil || !strings.Contains(err.Error(), envelopeID) {
-		t.Errorf("error = %v, want an error naming envelope %s", err, envelopeID)
-	}
-	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodGet, Path: "/api/v2/envelope/" + envelopeID})
-}
-
-func connectWithDeleteStatus(t *testing.T, status int, body string) *external {
-	t.Helper()
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		reply := openEnvelope
-		if r.URL.Path == deletePath {
-			w.WriteHeader(status)
-			reply = body
-		}
-		if _, err := io.WriteString(w, reply); err != nil {
-			t.Error(err)
-		}
-	}))
-	t.Cleanup(ts.Close)
-	client, err := documenso.NewClientWithResponses(ts.URL + "/api/v2")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &external{client: client}
+	testkit.AssertReceived(t, api, testkit.Request{Method: http.MethodPost, Path: "/api/v2/envelope/field/delete", Body: map[string]any{"fieldId": float64(fieldID)}})
 }
 
 func TestDeleteNotFoundSucceeds(t *testing.T) {
-	if _, err := connectWithDeleteStatus(t, http.StatusNotFound, notFoundJSON).Delete(t.Context(), observed(fullSpec())); err != nil {
+	api := &testkit.Server{Status: http.StatusNotFound, Responses: []string{notFoundJSON}}
+	if _, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec())); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDeleteServerErrorIsAnError(t *testing.T) {
-	_, err := connectWithDeleteStatus(t, http.StatusInternalServerError, serverErrJSON).Delete(t.Context(), observed(fullSpec()))
-	if err == nil || !strings.Contains(err.Error(), "delete envelope field 2") || !strings.Contains(err.Error(), "500") {
-		t.Errorf("error = %v, want a field delete error reporting HTTP 500", err)
+	api := &testkit.Server{Status: http.StatusInternalServerError, Responses: []string{serverErrJSON}}
+	_, err := connectTo(t, api).Delete(t.Context(), observed(fullSpec()))
+	if err == nil || !strings.Contains(err.Error(), "500") {
+		t.Errorf("error = %v, want an error reporting HTTP 500", err)
 	}
 }
 
